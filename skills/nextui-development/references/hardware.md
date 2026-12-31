@@ -85,6 +85,18 @@ The A133's decoder is used through Allwinner's CedarC libraries in the Brick's `
 - Always have software decoding to fall back on, and log which is in use.
 - h700: we decode in software. Others have used the vendor's libraries there; we haven't checked.
 
+## Battery, card and CPU
+
+| Value | Where |
+|---|---|
+| Battery, percent | `capacity` in the folder under `/sys/class/power_supply/` that has one. `axp2202-battery` on the Brick; the name differs between devices, so look through them |
+| Charging | `status` in the same folder: `Charging`, `Discharging`, `Not charging`, `Full` or `Unknown`. `Full` means plugged in and done |
+| Card, free and total | `statvfs("/mnt/SDCARD")`: `f_bavail * f_frsize` and `f_blocks * f_frsize`. The same as `df` |
+| CPU speed now | `/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq`, in kHz. tg5050 has a second policy for its other cores |
+
+Open and read them again each time, every few seconds at most: the CPU can't rest while a program keeps asking. A Bluetooth pad may show up as a power
+supply too (`scope` says `Device`).
+
 ## Wi-Fi state
 
 `/sys/class/net/wlan0/operstate` says up or down on both. `iw` is on tg5040 only. After sleep the network takes some seconds to return: wait and try

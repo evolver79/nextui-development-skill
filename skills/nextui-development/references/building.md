@@ -47,7 +47,7 @@ aarch64-linux-gnu-objdump -T app | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1 
 
 - `qemu-aarch64 -L /usr/aarch64-linux-gnu app` runs it in the image.
 - Give the app a mode that draws its pages to files, with `SDL_VIDEODRIVER=dummy` and SDL's software renderer, and the screen's size as an
-  argument. The template's `shots.sh` does this. Look at 1024x768, 1280x720, 640x480, 720x480 and 720x720. This finds most layout mistakes in seconds.
+  argument. The template's `shots.sh` does this, with NextUI's font if you give it. Look at 1024x768, 1280x720, 640x480, 720x480 and 720x720. This finds most layout mistakes in seconds.
 - It says nothing about speed, buttons, sound or the GPU. Those need the device.
 
 ## Crashes

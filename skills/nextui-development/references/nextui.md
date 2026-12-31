@@ -97,11 +97,11 @@ Executable `*.sh` files in `.userdata/<platform>/.hooks/<when>.d/`, `<when>` = `
 
 - The menu and `minarch.elf` handle the power button and sleep: screen off after `screentimeout`, deep sleep after `suspendTimeout`.
   Wi-Fi and Bluetooth are stopped before and started after. No sleep while charging.
-- **A standalone program gets none of it.** While it's open the device stays awake until the battery is empty. If it can be left
-  open, dim or pause after a while without buttons, and see [the backlight](hardware.md#backlight).
+- **A standalone program gets none of it.** While it's open the device stays awake until the battery is empty. The template leaves the pak after 10
+  minutes without a button, and NextUI's menu then sleeps as usual. A pak that must stay open can turn off [the backlight](hardware.md#backlight).
 - A sleeping device can't be woken over the network.
 - `keymon.elf` always runs. It handles volume, MENU+volume (brightness), SELECT+volume (colour temperature) and the mute switch.
-  So act on MENU and SELECT when they're **released** after a short press with no volume key, not when pressed.
+  So act on MENU and SELECT when they're **released**, and only if they were held for less than half a second, as the template does.
 
 ## Programs a pak can use
 

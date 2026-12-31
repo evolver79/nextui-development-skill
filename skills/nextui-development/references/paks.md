@@ -6,18 +6,27 @@ A pak is a folder `Name.pak` with an executable `launch.sh`. On the card:
 - Emulator: `Emus/<platform>/TAG.pak/`, used for `Roms/Any Name (TAG)/`. Tags are capitals. A pak on the card is used
   before NextUI's own with the same tag.
 
-## Start from a template
+## Your first tool
 
-Both build in Docker and ran on a Brick as they are. Copy the folder, hidden files too (`cp -r`), out of the skill.
+For a simple tool, this and [Working on a device](device-access.md) are all you need to read.
 
-**[Tool](../assets/pak-template/):** replace `MyTool` and `mytool` in all files and in the `.pak` folder's name, then put your own list in `src/main.c`.
+1. `scripts/new_pak.sh "Battery Check"` copies the [template](../assets/pak-template/) and puts the name in everywhere. Names may have spaces.
+2. `src/main.c`: put your own list in `count()` and `item()`, or draw a page of your own in `draw()`. Already there: held D-pad, a message line,
+   a save on SELECT to the pak's data folder, a timed `refresh()` (off until you set `REFRESH`), leaving after 10 minutes without a button.
+   [Battery, card and CPU values](hardware.md#battery-card-and-cpu).
+3. `./shots.sh` draws every page as a PNG at all five screen sizes. Add your pages in `main()`, and **look at the pictures**. Fetch NextUI's font first
+   (the command is at the top of `shots.sh`): its lines are higher than other fonts', and a layout that fits without it may not fit on the device.
+4. `./package.sh` builds and makes the zip for Pak Store in `dist/`.
+5. [Look at what's on the device's screen](device-access.md#whats-on-the-screen), then `scripts/put_pak.sh HOST "Battery Check.pak"` and
+   [start it](device-access.md#start-a-pak). Compare a [screenshot](device-access.md#screenshot) with what the device says over SSH.
+6. It crashed? `./crash.sh LOG` turns [the report in the log](building.md#crashes) into line numbers.
 
-- `./shots.sh` draws every page as a PNG at all five screen sizes. Add your pages to it, and look at the pictures.
-- `./package.sh` builds and makes `dist/MyTool.pak.zip`. Then [copy the pak to a device](device-access.md#copy-files) and start it.
-- `./crash.sh LOG` turns a [crash in the log](building.md#crashes) into line numbers.
-- It uses NextUI's own font (`.system/res/font1.ttf`, which has Chinese, Japanese and Korean too), so none is shipped.
+It needs Docker, and uses NextUI's own font (`.system/res/font1.ttf`, which has Chinese, Japanese and Korean too), so none is shipped.
+Tried on a Brick: starting, the list, held D-pad, crash reports. Only in simulation so far: saving on SELECT, messages, `REFRESH` and leaving by itself.
 
-**[Emulator](../assets/emulator-template/):** set the tag, the core's repository and commit in `core.conf`, `EMU_EXE` in `launch.sh`, the buttons in
+## Your first emulator
+
+Copy the [emulator template](../assets/emulator-template/), hidden files too (`cp -r`). Set the tag, the core's repository and commit in `core.conf`, `EMU_EXE` in `launch.sh`, the buttons in
 `default.cfg`, and rename `TAG.pak`. `./package.sh` builds the core and stops if it needs a library the devices lack.
 To try it, make `Roms/Any Name (TAG)/` with a game in it.
 

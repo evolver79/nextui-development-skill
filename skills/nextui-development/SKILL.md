@@ -33,9 +33,9 @@ This is about developing paks. Not covered: themes, overlays, shaders, PortMaste
 | Screen, SDL, buttons, sound, LEDs, video decoder | [hardware.md](references/hardware.md) |
 | Something is broken | [troubleshooting.md](references/troubleshooting.md) |
 
-New tool: copy [assets/pak-template](assets/pak-template/): a scrolling list and a page in C with SDL2, sized for every screen, with crash reports,
+New tool: `scripts/new_pak.sh "Pak Name"` copies [assets/pak-template](assets/pak-template/): a scrolling list and a page in C with SDL2, sized for every screen, with crash reports,
 pictures of each page without a device, and packaging. New emulator: [assets/emulator-template](assets/emulator-template/): builds a libretro
-core and packs it. [How to use them](references/paks.md#start-from-a-template).
+core and packs it. [Step by step](references/paks.md#your-first-tool).
 
 ## Rules that prevent most mistakes
 
@@ -52,7 +52,8 @@ core and packs it. [How to use them](references/paks.md#start-from-a-template).
 
 ## The device belongs to someone
 
-- Look at what is open before you deploy, press buttons or start something. Don't end a game or pak you didn't start: progress is lost.
+- Look at what is open before you deploy, press buttons or start something, **and again before each step**: another person or session may have
+  started something since. Don't end a game or pak you didn't start: progress is lost.
 - Saves, `Roms`, `Bios` and `.userdata` are the user's. Back up before you change them; never clean up there on your own.
 - `minuisettings.txt` holds the RetroAchievements token, and `wpa_supplicant.conf` the Wi-Fi password. Don't print them.
   Keep addresses, tokens and network names out of logs, which people post in public.

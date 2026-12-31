@@ -32,6 +32,9 @@ Where this skill says `ssh root@HOST`, use that, or plain `ssh` if the user has 
 Always check this before the rest. `pidof nextui.elf` answers: the menu. Otherwise a pak or game is open, and `/tmp/next` names it.
 If it isn't yours, leave it alone.
 
+**The Developer or SSH Server pak on the screen doesn't mean the device is free**: tests run over SSH behind them, and your copying or screenshots
+disturb a benchmark. `top -bn1 | head -15` shows what's working. Check again before each step, not once at the start.
+
 ## Copy files
 
 ```sh
@@ -41,7 +44,8 @@ scripts/put_pak.sh -e HOST TAG.pak                  # an emulator, to Emus/<plat
 ```
 
 It asks NextUI for the platform, copies to a folder beside the old files, checks every file by md5, and only then moves them into place. A program
-that's running goes on with the old file until it's started again.
+that's running goes on with the old file until it's started again. It says what is on the device's screen, and stops when that's another pak or a
+game (`-f` copies anyway).
 
 By hand: TrimUI has no `scp` or `sftp`, so stream (`tar -cf - . | ssh root@HOST 'tar -xf - -C DIR'`), and replace a file with
 `cat > x.new`, `md5sum`, then `mv x.new x`.
@@ -88,11 +92,11 @@ Shows OpenGL and SDL output. Checked on a Brick and an RG35XX H. TrimUI also has
 
 ## Press buttons
 
-Build [press.c](../scripts/press.c) (the command is in it), copy it to `/tmp`, then:
+Build [press.c](../scripts/press.c) (the command is in it), copy it to `/tmp` under a name nobody else uses, then:
 
 ```sh
-ssh root@HOST /tmp/press list                    # devices, and the codes this one has
-ssh root@HOST /tmp/press down down 300 a         # numbers are waits in ms
+ssh root@HOST /tmp/my-press list                   # devices, and the codes this one has
+ssh root@HOST /tmp/my-press down down 300 a        # numbers are waits in ms
 ```
 
 - Buttons are named as printed. The tool finds the gamepad by name and knows TrimUI's and Anbernic's codes, which differ.
@@ -102,6 +106,8 @@ ssh root@HOST /tmp/press down down 300 a         # numbers are waits in ms
 - Don't press while a person is using the device.
 
 ## State
+
+For use in a program, see [battery, card and CPU](hardware.md#battery-card-and-cpu).
 
 ```sh
 for d in /sys/class/power_supply/*; do [ -f $d/capacity ] && cat $d/capacity $d/status; done     # the battery's name differs between devices

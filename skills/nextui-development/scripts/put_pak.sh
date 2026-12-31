@@ -5,9 +5,11 @@
 #   put_pak.sh -e HOST TAG.pak               an emulator, to Emus/<platform>/
 # Files arrive in a folder beside the old ones, are checked by md5, and take their places only when all are right. Files in the pak
 # on the device that aren't in yours stay. HANDHELD_PW is the password, as for hssh.sh.
+# It says what is open on the device, and stops when that's another pak or a game: somebody is using it. -f: copy anyway.
 set -e
-kind=Tools; [ "${1:-}" = -e ] && { kind=Emus; shift; }
-[ $# -ge 2 ] || { echo "usage: put_pak.sh [-e] HOST Name.pak [FILE...]" >&2; exit 2; }
+kind=Tools; force=
+while :; do case "${1:-}" in -e) kind=Emus; shift ;; -f) force=1; shift ;; *) break ;; esac; done
+[ $# -ge 2 ] || { echo "usage: put_pak.sh [-e] [-f] HOST Name.pak [FILE...]" >&2; exit 2; }
 hssh="$(cd "$(dirname "$0")" && pwd)/hssh.sh"
 host="$1"; pak="${2%/}"; shift 2
 [ -f "$pak/launch.sh" ] || { echo "put_pak: no $pak/launch.sh" >&2; exit 1; }
@@ -23,6 +25,13 @@ done > "$sums"
 # the platform NextUI itself runs as; keymon.elf is always there
 dest=$("$hssh" "$host" 'p=$(tr "\000" "\n" < "/proc/$(pidof keymon.elf | cut -d" " -f1)/environ" | sed -n "s/^PLATFORM=//p"); [ -n "$p" ] && echo "/mnt/SDCARD/'"$kind"'/$p"' </dev/null)
 [ -n "$dest" ] || { echo "put_pak: NextUI isn't running there" >&2; exit 1; }
+open=$("$hssh" "$host" 'pidof nextui.elf >/dev/null || sed -E "s#.*/([^/]+\.pak)/launch\.sh.*#\1#" /tmp/next 2>/dev/null' </dev/null) || true
+case "$open" in
+  "") echo "On the device's screen: NextUI's menu" ;;
+  "$name") echo "On the device's screen: $name itself. It goes on with the old files until it's started again" ;;
+  Developer.pak|"SSH Server.pak") echo "On the device's screen: $open. Somebody may be testing over SSH: make sure it isn't another person or session" ;;
+  *) [ -n "$force" ] || { echo "put_pak: $open is open on the device. Ask first, then use -f" >&2; exit 1; }; echo "On the device's screen: $open" ;;
+esac
 dest="$dest/$name"
 cut -c35- "$sums" | COPYFILE_DISABLE=1 tar -cf - -T - |
   "$hssh" "$host" "rm -rf '$dest/.incoming' && mkdir -p '$dest/.incoming' && tar -xf - -C '$dest/.incoming'"

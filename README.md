@@ -36,8 +36,8 @@ The agent picks it up by itself when the work is about NextUI, or by name: `/nex
 
 - [SKILL.md](skills/nextui-development/SKILL.md): the rules that prevent most mistakes, and which page to read for what.
 - [references](skills/nextui-development/references): devices, NextUI, paks, building, working on a device, hardware, troubleshooting. Readable by people too.
-- [scripts](skills/nextui-development/scripts): finding and logging in to a device, a read-only report, copying and starting a pak, screenshots, pressing buttons, turning off.
-- [pak template](skills/nextui-development/assets/pak-template): a small SDL2 app with a list, crash reports, page pictures, Docker build, packaging and release workflow.
+- [scripts](skills/nextui-development/scripts): making a new pak, finding and logging in to a device, a read-only report, copying and starting a pak, screenshots, pressing buttons, turning off.
+- [pak template](skills/nextui-development/assets/pak-template): a small SDL2 app with a list, saving, crash reports, page pictures, Docker build, packaging and release workflow.
 - [emulator template](skills/nextui-development/assets/emulator-template): builds a libretro core and packs it.
 
 You need SSH to the device, and Python 3 and Docker on the computer.

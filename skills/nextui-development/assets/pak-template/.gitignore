@@ -1,4 +1,6 @@
 dist/
 shots/
+build/mytool
 build/mytool.debug
+build/font1.ttf
 MyTool.pak/mytool
