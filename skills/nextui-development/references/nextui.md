@@ -45,7 +45,8 @@ while :; do
 done
 ```
 
-The hooks matter: play-time tracking and sync paks hang on them.
+The hooks matter: sync paks and others hang on them. NextUI's own play time doesn't: its menu starts that clock. To have the game counted, run
+`gametimectl.elf start '<rom>'` before it. The menu stops all clocks when it opens; a pak that comes back runs `gametimectl.elf stop_all` itself.
 
 ## Variables a pak gets
 

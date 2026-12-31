@@ -46,9 +46,26 @@ aarch64-linux-gnu-objdump -T app | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1 
 ## Try it without a device
 
 - `qemu-aarch64 -L /usr/aarch64-linux-gnu app` runs it in the image.
-- Give the app a mode that draws its pages to files (`--shots DIR`) with `SDL_VIDEODRIVER=dummy` and SDL's software renderer, and a
-  variable for the screen size. Look at 1024x768, 1280x720, 640x480, 720x480 and 720x720. This finds most layout mistakes in seconds.
+- Give the app a mode that draws its pages to files, with `SDL_VIDEODRIVER=dummy` and SDL's software renderer, and the screen's size as an
+  argument. The template's `shots.sh` does this. Look at 1024x768, 1280x720, 640x480, 720x480 and 720x720. This finds most layout mistakes in seconds.
 - It says nothing about speed, buttons, sound or the GPU. Those need the device.
+
+## Crashes
+
+The devices have no `gdb`, and by default a crash leaves only `Segmentation fault` in the log. The template's `src/crash.c` writes the signal and the calls
+that led to it, and `crash.sh` turns them into lines of code:
+
+```
+CRASH: signal 11 (SEGV) at address (nil)
+open_thing at main.c:84
+press at main.c:88
+main at main.c:128
+```
+
+- **Install the handler after `SDL_Init`.** SDL has its own for the same signals and sends them on, so a handler from before sees SDL's signal and
+  not the crash. Put SDL's back before you raise the signal again: it gives the console back.
+- Ship the stripped program and keep the unstripped one from the same build (`build/mytool.debug`). Another build gives wrong lines.
+- For a bug that's hard to find, build for the computer with `-fsanitize=address` and run its pages there.
 
 ## Toolkits others use
 

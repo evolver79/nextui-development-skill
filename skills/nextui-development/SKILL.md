@@ -33,7 +33,9 @@ This is about developing paks. Not covered: themes, overlays, shaders, PortMaste
 | Screen, SDL, buttons, sound, LEDs, video decoder | [hardware.md](references/hardware.md) |
 | Something is broken | [troubleshooting.md](references/troubleshooting.md) |
 
-New pak: copy [assets/pak-template](assets/pak-template/) and change the names.
+New tool: copy [assets/pak-template](assets/pak-template/): a scrolling list and a page in C with SDL2, sized for every screen, with crash reports,
+pictures of each page without a device, and packaging. New emulator: [assets/emulator-template](assets/emulator-template/): builds a libretro
+core and packs it. [How to use them](references/paks.md#start-from-a-template).
 
 ## Rules that prevent most mistakes
 

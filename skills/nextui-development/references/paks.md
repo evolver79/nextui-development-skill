@@ -6,7 +6,20 @@ A pak is a folder `Name.pak` with an executable `launch.sh`. On the card:
 - Emulator: `Emus/<platform>/TAG.pak/`, used for `Roms/Any Name (TAG)/`. Tags are capitals. A pak on the card is used
   before NextUI's own with the same tag.
 
-A template with everything below is in [assets/pak-template](../assets/pak-template/).
+## Start from a template
+
+Both build in Docker and ran on a Brick as they are. Copy the folder, hidden files too (`cp -r`), out of the skill.
+
+**[Tool](../assets/pak-template/):** replace `MyTool` and `mytool` in all files and in the `.pak` folder's name, then put your own list in `src/main.c`.
+
+- `./shots.sh` draws every page as a PNG at all five screen sizes. Add your pages to it, and look at the pictures.
+- `./package.sh` builds and makes `dist/MyTool.pak.zip`. Then [copy the pak to a device](device-access.md#copy-files) and start it.
+- `./crash.sh LOG` turns a [crash in the log](building.md#crashes) into line numbers.
+- It uses NextUI's own font (`.system/res/font1.ttf`, which has Chinese, Japanese and Korean too), so none is shipped.
+
+**[Emulator](../assets/emulator-template/):** set the tag, the core's repository and commit in `core.conf`, `EMU_EXE` in `launch.sh`, the buttons in
+`default.cfg`, and rename `TAG.pak`. `./package.sh` builds the core and stops if it needs a library the devices lack.
+To try it, make `Roms/Any Name (TAG)/` with a game in it.
 
 ## A tool's launch.sh
 
@@ -50,9 +63,9 @@ What minarch does with a core:
 - **No OpenGL cores.** In v6.15 it answers yes to `SET_HW_RENDER`, but NextUI's own `PAKS.md` says those cores aren't supported.
 - It doesn't pick a controller type: the core's default is used.
 - Messages from the core (`SET_MESSAGE`) go to the log, not the screen. Draw "BIOS missing" yourself, or people see only a black screen.
-- Settings are kept in `.userdata/<platform>/<TAG>-<core>/`.
+- Settings are kept in `.userdata/<platform>/<TAG>-<core>/`, save states in `.userdata/shared/<TAG>-<core>/`.
 - `default.cfg` in the pak has the defaults; `default-<device>.cfg` is used for one device. Set things up on the device, choose
-  Save for Console, and copy the `minarch.cfg` it wrote. `-` before an option's name sets and hides it. `bind A Button = A`
+  Save for Console, and copy the file it wrote, `minarch-<device>.cfg` (such as `minarch-brick.cfg`). `-` before an option's name sets and hides it. `bind A Button = A`
   binds a button; `NONE:X` leaves it unbound, with X as the core's default.
 - Cores from the libretro buildbot (aarch64) work if they need nothing beyond libc, libm and glibc 2.31. Those that link `libGL.so.1` don't load.
 

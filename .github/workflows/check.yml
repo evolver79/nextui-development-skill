@@ -8,5 +8,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/validate_skill.py
-      - run: shellcheck -s sh -S warning skills/nextui-development/scripts/*.sh skills/nextui-development/assets/pak-template/package.sh skills/nextui-development/assets/pak-template/MyTool.pak/launch.sh
+      - run: shellcheck -s sh -S warning skills/nextui-development/scripts/*.sh skills/nextui-development/assets/*/*.sh skills/nextui-development/assets/*/*.pak/launch.sh
       - run: gcc -O2 -Wall -Wextra -Werror -o /tmp/press skills/nextui-development/scripts/press.c

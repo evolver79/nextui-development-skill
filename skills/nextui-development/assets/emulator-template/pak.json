@@ -1,0 +1,15 @@
+{
+  "name": "TAG",
+  "version": "v1.0.0",
+  "type": "EMU",
+  "description": "Which system it plays, and which BIOS files it needs.",
+  "author": "you",
+  "repo_url": "https://github.com/you/nextui-tag-pak",
+  "release_filename": "TAG.pak.zip",
+  "changelog": {
+    "v1.0.0": "First release."
+  },
+  "platforms": [
+    "tg5040"
+  ]
+}

@@ -1,39 +1,132 @@
-// MyTool: a square the D-pad moves. B leaves. Draws only when something changes.
+// MyTool: a list and a page, to build on. The D-pad moves (hold it to go on), L1/R1 go a page, A opens, B goes back and leaves.
+//   mytool SETTINGS_FOLDER PAK_FOLDER      on the device, from launch.sh
+//   mytool --shots FOLDER 1024x768         on a computer: every page as a PNG, no screen needed (see shots.sh)
+// It draws only when something changes, and sizes everything from the screen.
+#include "crash.h"
+#include "png.h"
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
+#include <stdio.h>
+#include <stdlib.h>
 
-static void draw(SDL_Renderer *r, int w, int h, int x, int y) {
-  int s = h / 6; SDL_Rect box = {w / 2 - s / 2 + x * s, h / 2 - s / 2 + y * s, s, s};
-  SDL_SetRenderDrawColor(r, 24, 26, 32, 255); SDL_RenderClear(r);
-  SDL_SetRenderDrawColor(r, 255, 140, 0, 255); SDL_RenderFillRect(r, &box);
-  SDL_RenderPresent(r);
+enum { LIST, PAGE };
+enum { REPEAT_FIRST = 350, REPEAT_NEXT = 70 };   // ms a held D-pad waits before it repeats, and between repeats
+static const SDL_Color BG = {18, 20, 26, 255}, FG = {240, 240, 236, 255}, DIM = {160, 162, 170, 255}, ACCENT = {255, 140, 0, 255}, DARK = {18, 20, 26, 255};
+
+static SDL_Renderer *ren;
+static TTF_Font *big, *small;
+static int W, H, pad, row_h, head_h, rows;   // from the screen's size, in layout()
+static int page = LIST, cur, top, run = 1, dirty = 1;
+
+// The list. Replace with your own
+static int count(void) { return 40; }
+static const char *item(int i) { static char s[64]; snprintf(s, sizeof s, i == 3 ? "Thing %d with a name that is too long for the narrowest of the screens" : "Thing %d", i + 1); return s; }
+
+static void fill(SDL_Color c, int x, int y, int w, int h) { SDL_SetRenderDrawColor(ren, c.r, c.g, c.b, 255); SDL_RenderFillRect(ren, &(SDL_Rect){x, y, w, h}); }
+
+// Text with its left (align 0) or right (1) edge at x, cut off at max pixels. Returns its width.
+// It makes a texture each time: fine for a page that's drawn on a press, too slow for something that moves 60 times a second
+static int text(TTF_Font *f, SDL_Color c, int x, int y, int max, int align, const char *s) {
+  char cut[256]; int w = 0, n = snprintf(cut, sizeof cut, "%s", s); if (n >= (int)sizeof cut) n = sizeof cut - 1;
+  TTF_SizeUTF8(f, cut, &w, NULL);
+  while (w > max && n > 0) {   // one character less, not splitting a UTF-8 one, and "..."
+    do n--; while (n > 0 && (cut[n] & 0xC0) == 0x80);
+    snprintf(cut + n, sizeof cut - n, "%s", n < (int)sizeof cut - 4 ? "..." : ""); TTF_SizeUTF8(f, cut, &w, NULL);
+  }
+  SDL_Surface *p = *cut ? TTF_RenderUTF8_Blended(f, cut, c) : NULL; if (!p) return 0;
+  SDL_Texture *t = SDL_CreateTextureFromSurface(ren, p); SDL_Rect r = {align ? x - p->w : x, y, p->w, p->h};
+  SDL_RenderCopy(ren, t, NULL, &r); SDL_DestroyTexture(t); w = p->w; SDL_FreeSurface(p); return w;
 }
 
-int main(void) {
-  if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) { SDL_Log("SDL: %s", SDL_GetError()); return 1; }
-  SDL_Window *win = SDL_CreateWindow("MyTool", 0, 0, 0, 0, SDL_WINDOW_FULLSCREEN_DESKTOP);
-  SDL_Renderer *r = win ? SDL_CreateRenderer(win, -1, SDL_RENDERER_PRESENTVSYNC) : NULL;
-  if (win && !r) r = SDL_CreateRenderer(win, -1, 0);   // no GPU: SDL's own drawing, for tests on a computer
-  if (!r) { SDL_Log("SDL: %s", SDL_GetError()); SDL_Quit(); return 1; }
-  SDL_ShowCursor(SDL_DISABLE);
-  int w, h, x = 0, y = 0, run = 1, changed = 1;
-  SDL_GetRendererOutputSize(r, &w, &h); SDL_Log("screen %dx%d", w, h);   // 1024x768, 1280x720, 640x480, 720x480 or 720x720
-  while (run) {
-    if (changed) draw(r, w, h, x, y);
-    changed = 0;
-    SDL_Event e; if (!SDL_WaitEvent(&e)) continue;
-    do switch (e.type) {
-      case SDL_QUIT: run = 0; break;
-      case SDL_CONTROLLERDEVICEADDED: SDL_GameControllerOpen(e.cdevice.which); break;   // also a Bluetooth pad, later
-      case SDL_WINDOWEVENT: changed = 1; break;
-      case SDL_CONTROLLERBUTTONDOWN: changed = 1;
-        switch (e.cbutton.button) {   // SDL's names are Xbox positions: the button with B printed on it is SDL's A
-          case SDL_CONTROLLER_BUTTON_A: run = 0; break;
-          case SDL_CONTROLLER_BUTTON_DPAD_LEFT: x--; break;
-          case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: x++; break;
-          case SDL_CONTROLLER_BUTTON_DPAD_UP: y--; break;
-          case SDL_CONTROLLER_BUTTON_DPAD_DOWN: y++; break;
-        }
-    } while (SDL_PollEvent(&e));
+static int layout(void) {   // 1024x768, 1280x720, 640x480, 720x480 or 720x720
+  const char *own = getenv("MYTOOL_FONT"), *card = getenv("SDCARD_PATH"); char path[512];
+  snprintf(path, sizeof path, "%s/.system/res/font1.ttf", card ? card : "/mnt/SDCARD");   // NextUI's own font: no need to ship one
+  int s = H < W * 3 / 4 ? H : W * 3 / 4;   // the square screen is as narrow as it is high
+  big = TTF_OpenFont(own ? own : path, s / 20); small = TTF_OpenFont(own ? own : path, s / 27);
+  if (!big || !small) { SDL_Log("font: %s", TTF_GetError()); return 1; }
+  pad = s / 24; row_h = TTF_FontHeight(big) * 14 / 10; head_h = TTF_FontHeight(big) + pad * 2;
+  rows = (H - head_h - TTF_FontHeight(small) - pad * 2) / row_h;
+  return 0;
+}
+
+static void draw(void) {
+  int fh = TTF_FontHeight(big), foot = H - TTF_FontHeight(small) - pad; char s[64];
+  fill(BG, 0, 0, W, H);
+  if (page == LIST) {
+    snprintf(s, sizeof s, "%d / %d", cur + 1, count());
+    int w = text(small, DIM, W - pad, pad + (fh - TTF_FontHeight(small)) / 2, W / 3, 1, s);
+    text(big, FG, pad, pad, W - pad * 3 - w, 0, "MyTool");
+    for (int i = top; i < top + rows && i < count(); i++) {
+      int y = head_h + (i - top) * row_h;
+      if (i == cur) fill(ACCENT, pad / 2, y, W - pad, row_h);
+      text(big, i == cur ? DARK : FG, pad, y + (row_h - fh) / 2, W - pad * 2, 0, item(i));
+    }
+    text(small, DIM, pad, foot, W - pad * 2, 0, "A  Open     B  Leave");
+  } else {
+    text(big, FG, pad, pad, W - pad * 2, 0, item(cur));
+    text(small, FG, pad, head_h, W - pad * 2, 0, "What there is to say about it.");
+    text(small, DIM, pad, foot, W - pad * 2, 0, "B  Back");
   }
-  SDL_DestroyRenderer(r); SDL_DestroyWindow(win); SDL_Quit(); return 0;
+  SDL_RenderPresent(ren);
+}
+
+static void move(int by, int wrap) {
+  int n = count(); if (!n || page != LIST) return;
+  cur += by;
+  if (cur < 0) cur = wrap ? n - 1 : 0;
+  if (cur >= n) cur = wrap ? 0 : n - 1;
+  if (cur < top) top = cur;
+  if (cur >= top + rows) top = cur - rows + 1;
+  dirty = 1;
+}
+
+// SDL's names are Xbox positions: the button with A printed on it is SDL's B, and the other way round
+static void press(int button) {
+  switch (button) {
+    case SDL_CONTROLLER_BUTTON_B: if (page == LIST && count()) { page = PAGE; dirty = 1; } break;   // printed A
+    case SDL_CONTROLLER_BUTTON_A: if (page == LIST) run = 0; else { page = LIST; dirty = 1; } break;  // printed B
+    case SDL_CONTROLLER_BUTTON_DPAD_UP: move(-1, 1); break;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: move(1, 1); break;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: move(-rows, 0); break;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: move(rows, 0); break;
+  }
+}
+
+static int shot(const char *dir, const char *name) {
+  char path[512]; snprintf(path, sizeof path, "%s/%s-%dx%d.png", dir, name, W, H);
+  unsigned char *px = malloc(W * H * 3); draw();
+  int bad = !px || SDL_RenderReadPixels(ren, NULL, SDL_PIXELFORMAT_RGB24, px, W * 3) || png_write(path, px, W, H);
+  free(px); printf("%s%s\n", path, bad ? ": failed" : ""); return bad;
+}
+
+int main(int argc, char **argv) {
+  int shots = argc == 4 && !strcmp(argv[1], "--shots") && sscanf(argv[3], "%dx%d", &W, &H) == 2;
+  if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) || TTF_Init()) { SDL_Log("SDL: %s", SDL_GetError()); return 1; }
+  crash_init();
+  SDL_Window *win = SDL_CreateWindow("MyTool", 0, 0, W, H, shots ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+  if (win) ren = SDL_CreateRenderer(win, -1, shots ? SDL_RENDERER_SOFTWARE : SDL_RENDERER_PRESENTVSYNC);
+  if (!ren) { SDL_Log("SDL: %s", SDL_GetError()); SDL_Quit(); return 1; }
+  SDL_ShowCursor(SDL_DISABLE); SDL_GetRendererOutputSize(ren, &W, &H); SDL_Log("screen %dx%d", W, H);
+  int bad = layout();
+  if (shots && !bad) { bad = shot(argv[2], "list"); for (int i = 0; i < 12; i++) move(1, 1); bad |= shot(argv[2], "scrolled"); page = PAGE; cur = 3; bad |= shot(argv[2], "page"); run = 0; }
+
+  int held = -1; Uint32 next = 0;   // the D-pad direction held down, and when it repeats
+  while (run && !bad) {
+    if (dirty) { dirty = 0; draw(); }
+    SDL_Event e; int got;
+    if (held < 0) got = SDL_WaitEvent(&e);   // nothing to do: sleep until a button
+    else { Sint32 left = next - SDL_GetTicks(); got = SDL_WaitEventTimeout(&e, left > 0 ? left : 1); }
+    if (held >= 0 && SDL_TICKS_PASSED(SDL_GetTicks(), next)) { press(held); next = SDL_GetTicks() + REPEAT_NEXT; }
+    for (; got; got = SDL_PollEvent(&e)) switch (e.type) {
+      case SDL_QUIT: run = 0; break;
+      case SDL_WINDOWEVENT: dirty = 1; break;
+      case SDL_CONTROLLERDEVICEADDED: SDL_GameControllerOpen(e.cdevice.which); break;   // the built-in buttons, or a Bluetooth pad later
+      case SDL_CONTROLLERDEVICEREMOVED: held = -1; break;
+      case SDL_CONTROLLERBUTTONDOWN: press(e.cbutton.button);
+        if (e.cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_UP || e.cbutton.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN) { held = e.cbutton.button; next = SDL_GetTicks() + REPEAT_FIRST; }
+        break;
+      case SDL_CONTROLLERBUTTONUP: if (e.cbutton.button == held) held = -1; break;
+    }
+  }
+  SDL_DestroyRenderer(ren); SDL_DestroyWindow(win); TTF_Quit(); SDL_Quit(); return bad;
 }

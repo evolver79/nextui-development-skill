@@ -19,6 +19,7 @@ Start with the log in `.userdata/<platform>/logs/`, and the free space on the ca
 | Gone after an update | It was in `.system` | Put it in `Tools` or `Emus` |
 | Slow or warm on a still page | Draws all the time, or still at top speed | Draw on change; `governor.sh auto` |
 | Memory grows until it's killed (tg5040) | PowerVR recompiles shaders | [`powervr.ini`](hardware.md#screen-and-sdl) |
+| `Segmentation fault` and nothing else | A crash without a report | [Crash reports](building.md#crashes) |
 | Volume or brightness jumps when it starts | The program sets its own | `syncsettings.elf &` before it |
 | Volume keys dead after a test | `keymon.elf` was left stopped | `kill -CONT $(pidof keymon.elf)` |
 | Battery empty overnight | Standalone paks never sleep | [Idle handling](nextui.md#sleep-and-power) |
