@@ -22,7 +22,8 @@ For a simple tool, this and [Working on a device](device-access.md) are all you 
 6. It crashed? `./crash.sh LOG` turns [the report in the log](building.md#crashes) into line numbers.
 
 It needs Docker, and uses NextUI's own font (`.system/res/font1.ttf`, which has Chinese, Japanese and Korean too), so none is shipped.
-Tried on a Brick: starting, the list, held D-pad, crash reports. Only in simulation so far: saving on SELECT, messages, `REFRESH` and leaving by itself.
+The same build ran on a Brick and an RG35XX H: list, held D-pad, saving, messages and crash reports. `MYTOOL_IDLE=15` (with your pak's name) tries the
+idle exit after 15 seconds.
 
 ## Your first emulator
 

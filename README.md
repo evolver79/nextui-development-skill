@@ -6,9 +6,9 @@ copy, start, look at the screen, press buttons, and release to Pak Store.
 
 | Devices | Platform | How sure |
 |---|---|---|
-| TrimUI Brick | `tg5040` | measured on the device |
+| TrimUI Brick | `tg5040` | measured on the device; both templates tried on it |
 | TrimUI Brick Hammer, Brick Pro, Smart Pro | `tg5040` | same platform; the differences are from NextUI's source |
-| Anbernic RG35XX H | `h700` | measured on the device |
+| Anbernic RG35XX H | `h700` | measured on the device; both templates tried on it |
 | Other Anbernic H700 models (RG28XX, RG34XX, RG35XX, RG40XX, RG CubeXX) | `h700` | same platform; the differences are from NextUI's source |
 | TrimUI Smart Pro S | `tg5050` | from the source only |
 

@@ -5,7 +5,8 @@
 #   put_pak.sh -e HOST TAG.pak               an emulator, to Emus/<platform>/
 # Files arrive in a folder beside the old ones, are checked by md5, and take their places only when all are right. Files in the pak
 # on the device that aren't in yours stay. HANDHELD_PW is the password, as for hssh.sh.
-# It says what is open on the device, and stops when that's another pak or a game: somebody is using it. -f: copy anyway.
+# It says what is open on the device, and stops when that's another pak or a game, or when the device is busy: somebody is using it.
+# -f: copy anyway.
 set -e
 kind=Tools; force=
 while :; do case "${1:-}" in -e) kind=Emus; shift ;; -f) force=1; shift ;; *) break ;; esac; done
@@ -29,7 +30,10 @@ open=$("$hssh" "$host" 'pidof nextui.elf >/dev/null || sed -E "s#.*/([^/]+\.pak)
 case "$open" in
   "") echo "On the device's screen: NextUI's menu" ;;
   "$name") echo "On the device's screen: $name itself. It goes on with the old files until it's started again" ;;
-  Developer.pak|"SSH Server.pak") echo "On the device's screen: $open. Somebody may be testing over SSH: make sure it isn't another person or session" ;;
+  Developer.pak|"SSH Server.pak") echo "On the device's screen: $open"
+    # tests run over SSH behind these. Idle time over two seconds, of all cores, from /proc/stat
+    idle=$("$hssh" "$host" 's() { awk "/^cpu / {t = 0; for (i = 2; i <= NF; i++) t += \$i; print \$5, t}" /proc/stat; }; a=$(s); sleep 2; echo "$a $(s)" | awk "{print int(100 * (\$3 - \$1) / (\$4 - \$2))}"' </dev/null)
+    if [ "${idle:-100}" -lt 80 ] && [ -z "$force" ]; then echo "put_pak: but something is running: the CPU is only $idle % idle. Is somebody testing over SSH? -f copies anyway" >&2; exit 1; fi ;;
   *) [ -n "$force" ] || { echo "put_pak: $open is open on the device. Ask first, then use -f" >&2; exit 1; }; echo "On the device's screen: $open" ;;
 esac
 dest="$dest/$name"

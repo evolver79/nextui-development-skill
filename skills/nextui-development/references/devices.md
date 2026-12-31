@@ -37,7 +37,7 @@ Same NextUI version, on Base OS 1.5.4, 2026-12-31.
 
 - Allwinner H700 (the device tree says `h616`), 4 Cortex-A53 at 480-1512 MHz, about 973 MB RAM. Kernel 4.9.170.
 - Mali-G31, OpenGL ES through the framebuffer driver (`SDL_VIDEODRIVER=mali`).
-- glibc 2.35. SDL2, SDL2_ttf and SDL2_image come from NextUI (`.system/h700/lib`); **no SDL2_mixer**.
+- glibc 2.35. SDL2 (2.28.5), SDL2_ttf and SDL2_image come from NextUI (`.system/h700/lib`); **no SDL2_mixer**.
 - **OpenSSL 3, not 1.1. No libcurl.** NextUI brings a `curl` program and sets `CURL_CA_BUNDLE`. No ncurses 5.
 - Has `scp` and `evtest`. Has no bash, `iw`, `python3` or LED driver.
 - No udev: NextUI sets `SDL_JOYSTICK_DISABLE_UDEV=1`, without which SDL finds no gamepad.

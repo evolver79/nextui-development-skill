@@ -6,6 +6,9 @@ Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
 
 - Ask SDL for the size and open one full-screen window. Use the accelerated renderer (OpenGL ES 2) with vsync.
 - About 60 Hz, but not exactly: 60.23 measured on the Brick, 62.95 for tg5050 in NextUI's source. Time animations by the clock, not by frames.
+- **On h700, vsync doesn't hold a program back.** With `SDL_RENDERER_PRESENTVSYNC`, an RG35XX H drew 85-135 frames a second, 0.1 to 33 ms apart, and
+  `FBIO_WAITFORVSYNC` returns at once. For anything that moves, wait by the clock yourself (`SDL_Delay` until the next 1/60 s), or it wastes power and
+  runs at the wrong speed if it counts frames. On the Brick vsync works.
 - Draw only when something changes. A still page drawn 60 times a second is the most common reason a pak eats battery.
 - Video: upload YUV and let the GPU convert (`SDL_UpdateYUVTexture`). HD is BT.709; SDL picks BT.601 unless told.
 - **PowerVR (tg5040) may eat hundreds of MB** by recompiling shaders in the background. A file `powervr.ini` in the folder the program is
@@ -20,20 +23,21 @@ Off and on, keeping the program running: `ioctl` on `/dev/disp`, `0x102` to set 
 
 Names in code don't match what's printed. The same press has a different name in every layer:
 
-| Printed | SDL GameController | SDL joystick, both | evdev tg5040 | evdev h700 |
+| Printed | SDL GameController | SDL joystick | evdev tg5040 | evdev h700 |
 |---|---|---|---|---|
-| A (right) | `B` | 1 on tg5040, 0 on h700 | 305 | 304 |
-| B (bottom) | `A` | 0 on tg5040, 1 on h700 | 304 | 305 |
+| A (right) | `B` | 1 | 305 | 304 |
+| B (bottom) | `A` | 0 | 304 | 305 |
 | X (top) | `Y` | 3 | 308 | 307 |
 | Y (left) | `X` | 2 | 307 | 306 |
 | L1, R1 | shoulders | 4, 5 | 310, 311 | 308, 309 |
 | SELECT, START, MENU | `BACK` `START` `GUIDE` | 6, 7, 8 | 314, 315, 316 | 310, 311, 312 |
-| L2, R2 | trigger **axes** | axes 2, 5 / buttons 10, 11 | `ABS_Z`, `ABS_RZ` | 314, 315 |
-| L3, R3 | stick buttons | 9, 10 / 9, 12 | 317, 318 | 313, 316 |
+| L2, R2 | trigger **axes** | axes 2, 5 | `ABS_Z`, `ABS_RZ` | 314, 315 |
+| L3, R3 | stick buttons | 9, 10 | 317, 318 | 313, 316 |
 | D-pad | d-pad | hat 0 | `ABS_HAT0X/Y` | `ABS_HAT0X/Y` |
 
-- Use SDL's GameController: it's the same on both. The tg5040 columns were checked by
-  pressing every button on a Brick; h700's codes were read from the device.
+- Use SDL's GameController: it's the same on both. The table was checked
+  by sending every button on a Brick and an RG35XX H to a program using the device's SDL. NextUI's SDL on h700 (2.28.5) gives the same numbers as
+  TrimUI's (2.30.8); an SDL built into your program may not. Below SDL, in evdev, the codes differ.
 - On the Brick, L3 and R3 are the two function buttons on top (F1, F2). It has no sticks.
 - The gamepad is `TRIMUI Player1` (event3 on the Brick) or `ANBERNIC-keys` (event1). Look for the name: numbers change. SDL calls
   TrimUI's `Xbox 360 Controller`, so its name doesn't tell the built-in buttons from a Bluetooth pad.
@@ -48,7 +52,8 @@ Names in code don't match what's printed. The same press has a different name in
 - **tg5040:** the default device goes through a mixer that adds about 30 ms, whatever buffer you ask for. For instruments and rhythm games
   open `hw:audiocodec,0`: periods of 64-128 frames (3-5 ms) ran clean. The volume keys still work, but Bluetooth sound doesn't. It's busy while
   another program has it, so fall back to the default.
-- **h700:** the default device is the hardware, with no rate conversion: an odd rate is refused. Resample, or open it through ALSA's `plug`.
+- **h700:** the default device is the hardware itself. Good: periods of 64 frames ran clean on it, nothing special needed. Bad: no rate conversion. 48000,
+  44100 and 32000 work; asked for 32728 it gives 32000 or an error, so check the rate you got. Resample, or open `plughw:audiocodec,0`.
 - Bluetooth is set up by NextUI in `$USERDATA_PATH/.asoundrc`: use the default device to follow it.
 - The user's volume is NextUI's. Don't change the mixer; have a volume of your own inside the app if it needs one.
 
@@ -93,6 +98,9 @@ The A133's decoder is used through Allwinner's CedarC libraries in the Brick's `
 | Charging | `status` in the same folder: `Charging`, `Discharging`, `Not charging`, `Full` or `Unknown`. `Full` means plugged in and done |
 | Card, free and total | `statvfs("/mnt/SDCARD")`: `f_bavail * f_frsize` and `f_blocks * f_frsize`. The same as `df` |
 | CPU speed now | `/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq`, in kHz. tg5050 has a second policy for its other cores |
+
+Reading the CPU speed over SSH raises it. To compare it with a pak's number, load the device: `timeout 9 sh -c 'while :; do :; done'`, and both show the
+top speed (1800 MHz with `auto` on tg5040).
 
 Open and read them again each time, every few seconds at most: the CPU can't rest while a program keeps asking. A Bluetooth pad may show up as a power
 supply too (`scope` says `Device`).

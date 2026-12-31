@@ -16,7 +16,8 @@ enum { REPEAT_FIRST = 350, REPEAT_NEXT = 70 };   // ms a held D-pad waits before
 enum { SHORT_PRESS = 500 };          // ms: SELECT held longer is somebody changing the colour temperature with SELECT and volume
 enum { MESSAGE = 2500 };             // ms a message stays
 enum { REFRESH = 0 };                // ms between calls of refresh(), for values that change by themselves. 0: never
-enum { IDLE = 10 * 60 * 1000 };      // ms without a button before it leaves: NextUI's menu can sleep, a pak can't. 0: never
+static int IDLE = 10 * 60 * 1000;    // ms without a button before it leaves: NextUI's menu can sleep, a pak can't. 0: never.
+                                     // MYTOOL_IDLE (in seconds) changes it for a test
 static const SDL_Color BG = {18, 20, 26, 255}, FG = {240, 240, 236, 255}, DIM = {160, 162, 170, 255}, ACCENT = {255, 140, 0, 255}, DARK = {18, 20, 26, 255};
 
 static SDL_Renderer *ren;
@@ -126,6 +127,7 @@ int main(int argc, char **argv) {
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) || TTF_Init()) { SDL_Log("SDL: %s", SDL_GetError()); return 1; }
   crash_init();
   if (!shots && argc > 1) data = argv[1];
+  if (getenv("MYTOOL_IDLE")) IDLE = atoi(getenv("MYTOOL_IDLE")) * 1000;
   SDL_Window *win = SDL_CreateWindow("MyTool", 0, 0, W, H, shots ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
   if (win) ren = SDL_CreateRenderer(win, -1, shots ? SDL_RENDERER_SOFTWARE : SDL_RENDERER_PRESENTVSYNC);
   if (!ren) { SDL_Log("SDL: %s", SDL_GetError()); SDL_Quit(); return 1; }
@@ -162,7 +164,7 @@ int main(int argc, char **argv) {
     if (held >= 0 && SDL_TICKS_PASSED(now, repeat)) { press(held); repeat = now + REPEAT_NEXT; last = now; }
     if (*message && SDL_TICKS_PASSED(now, message_end)) { *message = 0; dirty = 1; }
     if (REFRESH && SDL_TICKS_PASSED(now, tick)) { refresh(); tick = now + REFRESH; }
-    if (IDLE && SDL_TICKS_PASSED(now, last + IDLE)) { SDL_Log("no button for %d minutes: leaving", IDLE / 60000); run = 0; }
+    if (IDLE && SDL_TICKS_PASSED(now, last + IDLE)) { SDL_Log("no button for %d seconds: leaving", IDLE / 1000); run = 0; }
   }
   SDL_DestroyRenderer(ren); SDL_DestroyWindow(win); TTF_Quit(); SDL_Quit(); return bad;
 }
