@@ -1,8 +1,10 @@
 // MyTool: a list and a page, to build on. The D-pad moves (hold it to go on), L1/R1 go a page, A opens, SELECT saves, B goes back and leaves.
+// On the page, X downloads a file: it goes on in the background, and B cancels.
 //   mytool SETTINGS_FOLDER PAK_FOLDER      on the device, from launch.sh
 //   mytool --shots FOLDER 1024x768         on a computer: every page as a PNG, no screen needed (see shots.sh)
 // It draws only when something changes, and sizes everything from the screen.
 #include "crash.h"
+#include "download.h"
 #include "png.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
@@ -26,6 +28,9 @@ static int W, H, pad, row_h, head_h, rows;   // from the screen's size, in layou
 static int page = LIST, cur, top, run = 1, dirty = 1;
 static const char *data = ".";       // the pak's own data folder: launch.sh makes it and gives it as the first argument
 static char message[96]; static Uint32 message_end;
+static int loading; static long long got, total;   // a download that's going on
+
+#define EXAMPLE_URL "https://raw.githubusercontent.com/LoveRetro/NextUI/main/README.md"
 
 // The list. Replace with your own
 static int count(void) { return 40; }
@@ -71,6 +76,18 @@ static void save(void) {   // adds a line to a file in the pak's data folder
   say(bad ? "Could not save: is the card full?" : "Saved");
 }
 
+static void get(void) {   // the file goes in the pak's data folder
+  const char *url = getenv("MYTOOL_URL"); char path[512]; snprintf(path, sizeof path, "%s/example.md", data);
+  if (loading) return;
+  if (download_start(url ? url : EXAMPLE_URL, path)) say("Could not start the download"); else { loading = 1; got = total = 0; dirty = 1; }
+}
+static void cancel(void) { download_cancel(); loading = 0; say("Cancelled"); }
+static void follow(void) {   // twice a second while one goes on
+  long long g = got, t = total; int state = download_poll(&got, &total);
+  if (state == DL_DONE) { loading = 0; say("Downloaded"); } else if (state == DL_FAILED) { loading = 0; say(download_error()); }
+  if (g != got || t != total) dirty = 1;
+}
+
 static void draw(void) {
   int fh = TTF_FontHeight(big), foot = H - TTF_FontHeight(small) - pad; char s[64];
   fill(BG, 0, 0, W, H);
@@ -87,7 +104,13 @@ static void draw(void) {
   } else {
     text(big, FG, pad, pad, W - pad * 2, 0, item(cur));
     text(small, FG, pad, head_h, W - pad * 2, 0, "What there is to say about it.");
-    text(small, DIM, pad, foot, W - pad * 2, 0, "B  Back");
+    if (loading) {   // a bar when the size is known; the amount always, so that it's seen to move
+      int y = head_h + row_h * 2, h = pad / 2;
+      if (total) snprintf(s, sizeof s, "%.1f of %.1f MB", got / 1e6, total / 1e6); else snprintf(s, sizeof s, got ? "%.1f MB" : "Connecting...", got / 1e6);
+      text(small, FG, pad, y, W - pad * 2, 0, s); y += TTF_FontHeight(small) + h;
+      fill((SDL_Color){50, 53, 62, 255}, pad, y, W - pad * 2, h); if (total) fill(ACCENT, pad, y, (int)((W - pad * 2) * (got < total ? got : total) / total), h);
+    }
+    text(small, DIM, pad, foot, W - pad * 2, 0, loading ? "B  Cancel" : "X  Download     B  Back");
   }
   if (*message) { fill(ACCENT, 0, foot - pad / 2, W, H - foot + pad / 2); text(small, DARK, W / 2, foot, W - pad * 2, 2, message); }
   SDL_RenderPresent(ren);
@@ -107,7 +130,8 @@ static void move(int by, int wrap) {
 static void press(int button) {
   switch (button) {
     case SDL_CONTROLLER_BUTTON_B: if (page == LIST && count()) { page = PAGE; dirty = 1; } break;   // printed A
-    case SDL_CONTROLLER_BUTTON_A: if (page == LIST) run = 0; else { page = LIST; dirty = 1; } break;  // printed B
+    case SDL_CONTROLLER_BUTTON_A: if (loading) cancel(); else if (page == LIST) run = 0; else { page = LIST; dirty = 1; } break;  // printed B
+    case SDL_CONTROLLER_BUTTON_Y: if (page == PAGE) get(); break;   // printed X
     case SDL_CONTROLLER_BUTTON_DPAD_UP: move(-1, 1); break;
     case SDL_CONTROLLER_BUTTON_DPAD_DOWN: move(1, 1); break;
     case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: move(-rows, 0); break;
@@ -133,7 +157,7 @@ int main(int argc, char **argv) {
   if (!ren) { SDL_Log("SDL: %s", SDL_GetError()); SDL_Quit(); return 1; }
   SDL_ShowCursor(SDL_DISABLE); SDL_GetRendererOutputSize(ren, &W, &H); SDL_Log("screen %dx%d", W, H);
   int bad = layout();
-  if (shots && !bad) { bad = shot(argv[2], "list"); for (int i = 0; i < 12; i++) move(1, 1); bad |= shot(argv[2], "scrolled"); say("Saved"); bad |= shot(argv[2], "saved"); *message = 0; page = PAGE; cur = 3; bad |= shot(argv[2], "page"); run = 0; }
+  if (shots && !bad) { bad = shot(argv[2], "list"); for (int i = 0; i < 12; i++) move(1, 1); bad |= shot(argv[2], "scrolled"); say("Saved"); bad |= shot(argv[2], "saved"); *message = 0; page = PAGE; cur = 3; bad |= shot(argv[2], "page"); loading = 1; got = 13400000; total = 52100000; bad |= shot(argv[2], "loading"); loading = 0; run = 0; }
 
   int held = -1; Uint32 repeat = 0;        // the D-pad direction held down, and when it repeats
   Uint32 select = 0, last = SDL_GetTicks(), tick = last + REFRESH;   // when SELECT went down, the last button, the next refresh
@@ -145,6 +169,7 @@ int main(int argc, char **argv) {
     if (held >= 0) DUE(repeat);
     if (*message) DUE(message_end);
     if (REFRESH) DUE(tick);
+    if (loading) DUE(now + 500);
     SDL_Event e; int got = SDL_WaitEventTimeout(&e, wait > 0 ? wait : 1);
     now = SDL_GetTicks();
     for (; got; got = SDL_PollEvent(&e)) switch (e.type) {
@@ -164,7 +189,9 @@ int main(int argc, char **argv) {
     if (held >= 0 && SDL_TICKS_PASSED(now, repeat)) { press(held); repeat = now + REPEAT_NEXT; last = now; }
     if (*message && SDL_TICKS_PASSED(now, message_end)) { *message = 0; dirty = 1; }
     if (REFRESH && SDL_TICKS_PASSED(now, tick)) { refresh(); tick = now + REFRESH; }
+    if (loading) { follow(); last = now; }   // it doesn't leave in the middle of a download
     if (IDLE && SDL_TICKS_PASSED(now, last + IDLE)) { SDL_Log("no button for %d seconds: leaving", IDLE / 1000); run = 0; }
   }
+  download_cancel();
   SDL_DestroyRenderer(ren); SDL_DestroyWindow(win); TTF_Quit(); SDL_Quit(); return bad;
 }

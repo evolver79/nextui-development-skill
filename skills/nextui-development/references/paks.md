@@ -14,6 +14,8 @@ For a simple tool, this and [Working on a device](device-access.md) are all you 
 2. `src/main.c`: put your own list in `count()` and `item()`, or draw a page of your own in `draw()`. Already there: held D-pad, a message line,
    a save on SELECT to the pak's data folder, a timed `refresh()` (off until you set `REFRESH`), leaving after 10 minutes without a button.
    [Battery, card and CPU values](hardware.md#battery-card-and-cpu).
+   X on a page downloads a file ([src/download.h](../assets/pak-template/src/download.h)): in the background, with progress, B cancels. Not needed?
+   Take out `src/download.*` and what `main.c` does with `loading`.
 3. `./shots.sh` draws every page as a PNG at all five screen sizes. Add your pages in `main()`, and **look at the pictures**. Fetch NextUI's font first
    (the command is at the top of `shots.sh`): its lines are higher than other fonts', and a layout that fits without it may not fit on the device.
 4. `./package.sh` builds and makes the zip for Pak Store in `dist/`.
@@ -22,7 +24,7 @@ For a simple tool, this and [Working on a device](device-access.md) are all you 
 6. It crashed? `./crash.sh LOG` turns [the report in the log](building.md#crashes) into line numbers.
 
 It needs Docker, and uses NextUI's own font (`.system/res/font1.ttf`, which has Chinese, Japanese and Korean too), so none is shipped.
-The same build ran on a Brick and an RG35XX H: list, held D-pad, saving, messages and crash reports. `MYTOOL_IDLE=15` (with your pak's name) tries the
+The same build ran on a Brick and an RG35XX H: list, held D-pad, saving, messages, downloads and crash reports. `MYTOOL_IDLE=15` (with your pak's name) tries the
 idle exit after 15 seconds.
 
 ## Your first emulator

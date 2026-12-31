@@ -118,6 +118,20 @@ export CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 In a program, give libcurl that file as `CURLOPT_CAINFO`, or OpenSSL with `SSL_CTX_load_verify_locations`. Don't use `-k`, and don't use `wget` for anything
 that matters: BusyBox's doesn't check certificates at all. Certificates also fail when the device's clock is wrong: check `date`.
 
+**Older FFmpeg (5.1 and 6.1) doesn't check certificates unless told to**, with the options `tls_verify=1` and `ca_file`; 9.1 checks by itself. For mpv, set
+`tls-verify=yes` and `tls-ca-file`.
+
+For files, [the template's download.c](../assets/pak-template/src/download.c) runs the device's `curl` beside the program, so there's nothing to link:
+
+- Save to a `.part` file and rename it when all has arrived. A lost connection then never leaves half a file under the real name.
+- `--connect-timeout 15 --speed-limit 1 --speed-time 20`: without them, `curl` waits for as long as a dead connection stays open. `-f`: otherwise the server's
+  error page is saved as the file.
+- End it with the program, also when that crashes (`PR_SET_PDEATHSIG`).
+- An unfinished `.part` stays after a crash; the next download to the same name removes it.
+
+Tried on a Brick and an RG35XX H: a whole file, cancelling, leaving in the middle, a server that doesn't answer. In Docker also: cut off, stalled, 404, full card,
+bad certificate, no size given.
+
 Download on a thread of its own, to `x.part`, check the size, then rename. Show that it's working, and let B cancel.
 
 ## Wi-Fi state
