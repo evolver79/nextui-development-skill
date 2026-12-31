@@ -17,7 +17,8 @@ monthly: when the device and this text disagree, the device is right.
 1. Read the project's own notes, build scripts and deploy tool, and use those before the scripts here. If a `brick` command
    is on the PATH (a deploy tool for these handhelds), prefer it for copying, starting, logs and screenshots.
 2. Find out which device it is, its platform, and what's running on it:
-   `ssh root@HOST sh -s < scripts/probe_nextui.sh` (read-only, no private data in the output).
+   `scripts/hssh.sh HOST sh -s < scripts/probe_nextui.sh` (read-only, no private data in the output). `hssh.sh` logs in with the
+   device's default password, `tina`; for h700 put `HANDHELD_PW=root` in front ([more](references/device-access.md#ssh)).
 3. Read only the reference that fits the task.
 
 | Task | Read |

@@ -8,8 +8,21 @@
 | Default login | `root` / `tina` | `root` / `root` (in `baseos.conf` on the card) |
 | `scp`, `sftp` | no | `scp` |
 
-- These are the public defaults. If the user has changed theirs, ask; don't guess.
-- Put a key in place once, and use one shared connection (`ControlMaster auto`, `ControlPersist 60`): a new login takes seconds.
+An agent can't answer a password prompt. [hssh.sh](../scripts/hssh.sh) logs in with the password from a variable, and otherwise works like `ssh`:
+
+```sh
+scripts/hssh.sh HOST 'uname -a'                          # TrimUI: tina
+HANDHELD_PW=root scripts/hssh.sh HOST 'uname -a'         # h700
+scripts/hssh.sh HOST sh -s < scripts/probe_nextui.sh
+```
+
+Where this skill says `ssh root@HOST`, use that, or plain `ssh` if the user has a key on the device.
+
+- These are the public defaults. If one is refused, the user has changed it: ask, don't guess, and don't write their password into a file or a log.
+- Ask for the address if it isn't in the project's notes: NextUI shows it in its Wi-Fi settings. The router may give a new one later.
+- `Host key verification failed`: another device had this address before, or the system was reinstalled. Make sure it's the right one, then
+  `ssh-keygen -R HOST`.
+- Anyone on the same network can log in with these passwords. Fine at home; not on a public network.
 - No answer usually means the device sleeps, SSH isn't on, or it has a new address. It can't be woken over the network: ask the user to press power.
 - josegonzalez's Developer pak keeps the device awake while it's open.
 
