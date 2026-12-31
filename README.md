@@ -12,6 +12,8 @@ copy, start, look at the screen, press buttons, and release to Pak Store.
 | Other Anbernic H700 models (RG28XX, RG34XX, RG35XX, RG40XX, RG CubeXX) | `h700` | same platform; the differences are from NextUI's source |
 | TrimUI Smart Pro S | `tg5050` | from the source only |
 
+It's about developing paks. Themes, overlays, shaders, PortMaster and game ports, and building NextUI itself are left out on purpose.
+
 ## Install
 
 With the [skills CLI](https://github.com/vercel-labs/skills):

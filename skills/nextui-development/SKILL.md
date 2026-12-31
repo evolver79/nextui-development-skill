@@ -12,6 +12,8 @@ ending in `.pak` with a `launch.sh`. The devices are small Linux arm64 boards wi
 What's written here was read in NextUI's source or measured on a device, and says which where it matters. NextUI changes
 monthly: when the device and this text disagree, the device is right.
 
+This is about developing paks. Not covered: themes, overlays, shaders, PortMaster and game ports, and building NextUI itself.
+
 ## First
 
 1. Read the project's own notes, build scripts and deploy tool, and use those before the scripts here. If a `brick` command
