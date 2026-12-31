@@ -1,0 +1,114 @@
+# Working on a device
+
+## SSH
+
+| | TrimUI (tg5040, tg5050) | Anbernic (h700, Base OS) |
+|---|---|---|
+| Turn on | Pak Store: SSH Server; then open it in Tools | always on |
+| Default login | `root` / `tina` | `root` / `root` (in `baseos.conf` on the card) |
+| `scp`, `sftp` | no | `scp` |
+
+- These are the public defaults. If the user has changed theirs, ask; don't guess.
+- Put a key in place once, and use one shared connection (`ControlMaster auto`, `ControlPersist 60`): a new login takes seconds.
+- No answer usually means the device sleeps, SSH isn't on, or it has a new address. It can't be woken over the network: ask the user to press power.
+- josegonzalez's Developer pak keeps the device awake while it's open.
+
+## What's on the screen?
+
+Always check this before the rest. `pidof nextui.elf` answers: the menu. Otherwise a pak or game is open, and `/tmp/next` names it.
+If it isn't yours, leave it alone.
+
+## Copy files
+
+TrimUI has no `scp` or `sftp`. Stream instead:
+
+```sh
+tar -C "My Tool.pak" -cf - . | ssh root@HOST 'mkdir -p "/mnt/SDCARD/Tools/tg5040/My Tool.pak" && tar -xf - -C "/mnt/SDCARD/Tools/tg5040/My Tool.pak"'
+```
+
+One file, safely, also while it runs. Compare checksums before the `mv`:
+
+```sh
+ssh root@HOST 'cat > "/mnt/SDCARD/Tools/tg5040/My Tool.pak/mytool.new"' < mytool
+ssh root@HOST 'cd "/mnt/SDCARD/Tools/tg5040/My Tool.pak" && md5sum mytool.new && chmod +x mytool.new && mv mytool.new mytool && sync'
+```
+
+- Writing straight into a running program fails (`Text file busy`) or crashes it.
+- Wi-Fi gives 50-370 KB/s here. Big files go faster with the card in a computer.
+- From a Mac: `COPYFILE_DISABLE=1 tar --no-xattrs ...`, or the card fills with `._*` files, which NextUI and cores may read as games.
+- FAT and exFAT have no permission bits or links. Don't ship symlinks in a pak.
+
+## Start a pak
+
+```sh
+ssh root@HOST "sh -s -- 'My Tool'" < scripts/start_pak.sh
+```
+
+It does what the menu does: writes `'<path>/launch.sh'` to `/tmp/next` and ends `nextui.elf`, whose loop then starts the pak with the right environment.
+It refuses when something else is open.
+
+To run a program straight from SSH, end nothing and set the environment first. The probe prints the values NextUI uses:
+
+```sh
+export PLATFORM=tg5040 DEVICE=brick SDCARD_PATH=/mnt/SDCARD SYSTEM_PATH=/mnt/SDCARD/.system/tg5040
+export USERDATA_PATH=/mnt/SDCARD/.userdata/tg5040 LOGS_PATH=/mnt/SDCARD/.userdata/tg5040/logs
+export PATH="$SYSTEM_PATH/bin:/usr/trimui/bin:$PATH" LD_LIBRARY_PATH="$SYSTEM_PATH/lib:/usr/trimui/lib"
+# h700 also needs
+export SDL_VIDEODRIVER=mali SDL_AUDIODRIVER=alsa SDL_JOYSTICK_DISABLE_UDEV=1 SDL_HIDAPI_JOYSTICK_DISABLE_UDEV=1
+export SDL_VIDEO_EGL_DRIVER=/usr/lib/libEGL.so SDL_VIDEO_GL_DRIVER=/usr/lib/libGLESv2.so
+```
+
+Two programs drawing at once fight over the screen and the buttons reach both. That's fine for a benchmark without a window, not for testing a pak.
+
+## Screenshot
+
+```sh
+ssh root@HOST sh -s < scripts/fbgrab.sh > frame.fbgz && python3 scripts/fb2png.py frame.fbgz screen.png
+```
+
+Shows OpenGL and SDL output. Checked on a Brick and an RG35XX H. TrimUI also has `/usr/trimui/bin/fbscreencap file.png`.
+
+- The framebuffer holds several frames; the script takes the one being shown.
+- Drop the alpha channel: it's often 0, and the picture then looks empty.
+- Video that a decoder puts on its own display layer isn't in the framebuffer.
+- A screenshot shows what was drawn, not the backlight, tearing or the panel's colours.
+
+## Press buttons
+
+Build [press.c](../scripts/press.c) (the command is in it), copy it to `/tmp`, then:
+
+```sh
+ssh root@HOST /tmp/press list                    # devices, and the codes this one has
+ssh root@HOST /tmp/press down down 300 a         # numbers are waits in ms
+```
+
+- Buttons are named as printed. The tool finds the gamepad by name and knows TrimUI's and Anbernic's codes, which differ.
+- Take a screenshot before and after each step and decide from it. A press that arrives during loading is lost.
+- **B on a pak's first page closes it**, and A may delete, buy or send. Know the page before pressing.
+- One press of MENU in a game opens its menu; power can't be simulated usefully.
+- Don't press while a person is using the device.
+
+## Logs
+
+`/mnt/SDCARD/.userdata/<platform>/logs/<Name>.txt`; for games `<TAG>.txt`; the menu's is `nextui.txt`. Kernel messages: `dmesg`
+(it holds network names and addresses: don't paste it anywhere as it is).
+
+Killed for memory: `dmesg | grep -i 'out of memory\|killed process'`. There is about 1 GB and no swap.
+
+## Leave it as you found it
+
+- Remove what you put in `/tmp` and any test files on the card.
+- A program ended with `kill -9` may leave things behind: LEDs, the CPU's speed, or `keymon.elf` stopped (`minui-presenter` pauses it). If
+  the volume keys are dead: `kill -CONT $(pidof keymon.elf)`.
+- A search like `pgrep -f mytool` over SSH finds its own shell. Use `pidof mytool`.
+
+## Turn off
+
+With NextUI's menu on the screen:
+
+```sh
+ssh root@HOST 'sync; rm -f /tmp/next; touch /tmp/poweroff; killall nextui.elf'
+```
+
+NextUI's loop then stops its programs, unmounts the card and turns off. With a pak open, ask the user to close it: the loop goes on only when the
+pak ends. Never cut the power or pull the card while it's on. Turning off means someone has to turn it on again by hand: ask.

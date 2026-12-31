@@ -1,0 +1,15 @@
+{
+  "name": "MyTool",
+  "version": "v1.0.0",
+  "type": "TOOL",
+  "description": "What it does, in a sentence.",
+  "author": "you",
+  "repo_url": "https://github.com/you/nextui-mytool-pak",
+  "release_filename": "MyTool.pak.zip",
+  "changelog": {
+    "v1.0.0": "First release."
+  },
+  "platforms": [
+    "tg5040"
+  ]
+}

@@ -1,0 +1,89 @@
+# Screen, buttons, sound, lights, video
+
+Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
+
+## Screen and SDL
+
+- Ask SDL for the size and open one full-screen window. Use the accelerated renderer (OpenGL ES 2) with vsync.
+- About 60 Hz, but not exactly: 60.24 on tg5040, 62.95 on tg5050 in NextUI's source. Time animations by the clock, not by frames.
+- Draw only when something changes. A still page drawn 60 times a second is the most common reason a pak eats battery.
+- Video: upload YUV and let the GPU convert (`SDL_UpdateYUVTexture`). HD is BT.709; SDL picks BT.601 unless told.
+- **PowerVR (tg5040) may eat hundreds of MB** by recompiling shaders in the background. A file `powervr.ini` in the folder the program is
+  started from, with `[default]` and `ShaderRecompileEnable=0`, stops it. Memory in use: `/sys/kernel/debug/pvr/driver_stats`.
+
+### Backlight
+
+Off and on, keeping the program running: `ioctl` on `/dev/disp`, `0x102` to set and `0x103` to read, with
+`unsigned long p[4] = {0, value, 0, 0}`. Save the value first and put it back on every way out, also in a signal handler.
+
+## Buttons
+
+Names in code don't match what's printed. The same press has a different name in every layer:
+
+| Printed | SDL GameController | SDL joystick, both | evdev tg5040 | evdev h700 |
+|---|---|---|---|---|
+| A (right) | `B` | 1 on tg5040, 0 on h700 | 305 | 304 |
+| B (bottom) | `A` | 0 on tg5040, 1 on h700 | 304 | 305 |
+| X (top) | `Y` | 3 | 308 | 307 |
+| Y (left) | `X` | 2 | 307 | 306 |
+| L1, R1 | shoulders | 4, 5 | 310, 311 | 308, 309 |
+| SELECT, START, MENU | `BACK` `START` `GUIDE` | 6, 7, 8 | 314, 315, 316 | 310, 311, 312 |
+| L2, R2 | trigger **axes** | axes 2, 5 / buttons 10, 11 | `ABS_Z`, `ABS_RZ` | 314, 315 |
+| L3, R3 | stick buttons | 9, 10 / 9, 12 | 317, 318 | 313, 316 |
+| D-pad | d-pad | hat 0 | `ABS_HAT0X/Y` | `ABS_HAT0X/Y` |
+
+- Use SDL's GameController: it's the same on both. The evdev codes were read from each device.
+- On the Brick, L3 and R3 are the two function buttons on top (F1, F2). It has no sticks.
+- The gamepad is `TRIMUI Player1` (event3 on the Brick) or `ANBERNIC-keys` (event1). Look for the name: numbers change.
+- `keymon` reads the same events. MENU+volume and SELECT+volume are taken: see [NextUI](nextui.md#sleep-and-power).
+- Repeat for a held D-pad is up to the program: SDL sends one press.
+- Bluetooth pads appear as more devices while running. Handle `SDL_CONTROLLERDEVICEADDED`.
+- Rumble on tg5040 is a GPIO (227), not SDL rumble.
+
+## Sound
+
+- 48000 Hz, 16 bit, stereo fits everywhere.
+- **tg5040:** the default device goes through a mixer that adds about 30 ms, whatever buffer you ask for. For instruments and rhythm games
+  open `hw:audiocodec,0`: periods of 64-128 frames (3-5 ms) ran clean. The volume keys still work, but Bluetooth sound doesn't. It's busy while
+  another program has it, so fall back to the default.
+- **h700:** the default device is the hardware, with no rate conversion: an odd rate is refused. Resample, or open it through ALSA's `plug`.
+- Bluetooth is set up by NextUI in `$USERDATA_PATH/.asoundrc`: use the default device to follow it.
+- The user's volume is NextUI's. Don't change the mixer; have a volume of your own inside the app if it needs one.
+
+## LEDs (tg5040)
+
+`/sys/class/led_anim/`. Zones on the Brick: `f1`, `f2` (function buttons), `m` (top bar), `lr` (shoulders). Smart Pro: `l`, `r` (stick rings), `m` (logo).
+
+```sh
+cd /sys/class/led_anim
+echo 'FF6600 ' > effect_rgb_hex_m      # with a space at the end
+echo 1000 > effect_duration_m
+echo -1 > effect_cycles_m              # -1: for ever
+echo 4 > effect_m                      # starts it. 0 off, 1 linear, 2 breathe, 3 sniff, 4 still, 5-7 blink
+```
+
+- Brightness: `max_scale` (top), `max_scale_f1f2`, `max_scale_lr`, 0-100. Read them first and put them back.
+- `frame_hex` sets every LED by itself. The Brick has 14: 0-7 the bar from left, 8 F2, 9 F1, 10 L1, 11 L2, 12 R2, 13 R1 (the driver's own help says 23).
+  The second write hangs unless `effect_enable` is set to 1 and back to 0 in between. Write from a thread of its own.
+- Put the user's colours back when the pak ends. NextUI's settings are in `.userdata/shared/ledsettings*.txt`. The LED'oh! pak may be running
+  and writing too.
+- h700 has no `led_anim`.
+
+## Hardware video decoding (tg5040)
+
+The A133's decoder is used through Allwinner's CedarC libraries in the Brick's `/usr/lib` (`libvdecoder`, `libvideoengine`, `libVE`,
+`libMemAdapter`, `libcdc_base`), loaded with `dlopen`. There's no V4L2 or VA-API.
+
+- H.264 and 8-bit HEVC to 1080p: about 120 frames a second at 1080p for a fifth of a core. **No 10-bit.** One decoder at a time.
+- There are no headers on the device that fit: structure offsets were found by experiment. Start from working code:
+  [nextui-kino-pak, src/cedar](https://github.com/evolver79/nextui-kino-pak).
+- `libVE` is built for Android and reads its stack guard from the program's thread-local memory (TLS + 0x28). That word must stay the same, so the
+  program keeps a small `_Thread_local` array there. **Adding another `_Thread_local` variable, or a static library with one, moves it,
+  and decoding silently falls back to software.** Check the TLS segment's size in the build.
+- Always have software decoding to fall back on, and log which is in use.
+- h700: we decode in software. Others have used the vendor's libraries there; we haven't checked.
+
+## Wi-Fi state
+
+`/sys/class/net/wlan0/operstate` says up or down on both. `iw` is on tg5040 only. After sleep the network takes some seconds to return: wait and try
+again, and say so on the screen, before calling it an error.
