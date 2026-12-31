@@ -101,6 +101,7 @@ Killed for memory: `dmesg | grep -i 'out of memory\|killed process'`. There is a
 - A program ended with `kill -9` may leave things behind: LEDs, the CPU's speed, or `keymon.elf` stopped (`minui-presenter` pauses it). If
   the volume keys are dead: `kill -CONT $(pidof keymon.elf)`.
 - A search like `pgrep -f mytool` over SSH finds its own shell. Use `pidof mytool`.
+- Don't `grep -r` in `/tmp` on TrimUI: it waits for ever on a pipe there (`/tmp/.mtp_fifo`).
 
 ## Turn off
 

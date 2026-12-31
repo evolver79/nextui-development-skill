@@ -89,7 +89,8 @@ Executable `*.sh` files in `.userdata/<platform>/.hooks/<when>.d/`, `<when>` = `
 - Pictures: `<rom folder>/.media/<game without extension>.png`; `.media/bg.png` and `bglist.png` for backgrounds.
 - `Collections/<Name>.txt`: one path a line, from the card's root (`/Roms/...`). Recent games: `.userdata/shared/.minui/recent.txt`.
 - `Bios/<TAG>/` is the core's system folder. Overlays: `Overlays/<TAG>/`.
-- Settings: `.userdata/shared/minuisettings.txt`, `key=value`. **It holds the RetroAchievements token.** Read single keys with `nextval.elf <key>` (JSON).
+- Settings: `.userdata/shared/minuisettings.txt`, `key=value`. **It holds the RetroAchievements token.** Read single keys with
+  `nextval.elf <key>` (JSON); over SSH, set `SHARED_USERDATA_PATH` first.
 
 ## Sleep and power
 

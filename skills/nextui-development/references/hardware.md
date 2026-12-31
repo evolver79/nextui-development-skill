@@ -5,7 +5,7 @@ Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
 ## Screen and SDL
 
 - Ask SDL for the size and open one full-screen window. Use the accelerated renderer (OpenGL ES 2) with vsync.
-- About 60 Hz, but not exactly: 60.24 on tg5040, 62.95 on tg5050 in NextUI's source. Time animations by the clock, not by frames.
+- About 60 Hz, but not exactly: 60.23 measured on the Brick, 62.95 for tg5050 in NextUI's source. Time animations by the clock, not by frames.
 - Draw only when something changes. A still page drawn 60 times a second is the most common reason a pak eats battery.
 - Video: upload YUV and let the GPU convert (`SDL_UpdateYUVTexture`). HD is BT.709; SDL picks BT.601 unless told.
 - **PowerVR (tg5040) may eat hundreds of MB** by recompiling shaders in the background. A file `powervr.ini` in the folder the program is
@@ -32,9 +32,11 @@ Names in code don't match what's printed. The same press has a different name in
 | L3, R3 | stick buttons | 9, 10 / 9, 12 | 317, 318 | 313, 316 |
 | D-pad | d-pad | hat 0 | `ABS_HAT0X/Y` | `ABS_HAT0X/Y` |
 
-- Use SDL's GameController: it's the same on both. The evdev codes were read from each device.
+- Use SDL's GameController: it's the same on both. The tg5040 columns were checked by
+  pressing every button on a Brick; h700's codes were read from the device.
 - On the Brick, L3 and R3 are the two function buttons on top (F1, F2). It has no sticks.
-- The gamepad is `TRIMUI Player1` (event3 on the Brick) or `ANBERNIC-keys` (event1). Look for the name: numbers change.
+- The gamepad is `TRIMUI Player1` (event3 on the Brick) or `ANBERNIC-keys` (event1). Look for the name: numbers change. SDL calls
+  TrimUI's `Xbox 360 Controller`, so its name doesn't tell the built-in buttons from a Bluetooth pad.
 - `keymon` reads the same events. MENU+volume and SELECT+volume are taken: see [NextUI](nextui.md#sleep-and-power).
 - Repeat for a held D-pad is up to the program: SDL sends one press.
 - Bluetooth pads appear as more devices while running. Handle `SDL_CONTROLLERDEVICEADDED`.

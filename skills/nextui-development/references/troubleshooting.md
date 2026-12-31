@@ -11,7 +11,7 @@ Start with the log in `.userdata/<platform>/logs/`, and the free space on the ca
 | `GLIBC_2.3x not found` | Built on a too new system | [Build on bullseye](building.md) |
 | `libssl.so.1.1` / `libcurl` / `libSDL2_mixer: cannot open` | Works on TrimUI, missing on h700 | Link it statically |
 | `Illegal instruction` | Built for ARMv8.1 or newer | `-march=armv8-a` |
-| `&>`, `[[`, `shopt`: syntax error, or an empty log | Bash in a BusyBox shell | Plain `sh`: `> file 2>&1` |
+| `syntax error: unexpected "("`, `shopt: not found` | Bash in a BusyBox shell (`/bin/bash` on TrimUI is BusyBox too) | Plain `sh`: no arrays |
 | No buttons on h700 | udev is off and SDL waits for it | Start it from NextUI, or set `SDL_JOYSTICK_DISABLE_UDEV=1` |
 | A and B swapped | SDL names are Xbox positions | [Table](hardware.md#buttons) |
 | Works from the menu, not from SSH | NextUI's environment is missing | [Set it](device-access.md#start-a-pak) |

@@ -26,7 +26,7 @@ NextUI-20261013-0, TrimUI firmware 1.0.6, 2026-12-31.
 
 - Allwinner A133, 4 Cortex-A53 at 408-2000 MHz, about 975 MB RAM, no swap. Kernel 4.9.191.
 - ARMv8.0: no LSE atomics, no dot product. `-march=armv8.1-a` or newer crashes with an illegal instruction.
-- PowerVR GE8300, OpenGL ES 3.2. No desktop OpenGL (`libGL.so.1`), no Vulkan found, no libdrm.
+- PowerVR GE8300, OpenGL ES 3.2. No desktop OpenGL (`libGL.so.1`), a Vulkan loader but no driver file for it in the usual places, no libdrm.
 - glibc 2.33, libstdc++ 6.0.28. SDL 2.30.8 with SDL2_ttf 2.0.15, SDL2_image and SDL2_mixer in `/usr/trimui/lib`. OpenSSL 1.1, libcurl 4, ncurses 5.
 - Has `curl wget unzip tar amixer aplay iw timeout strings`. Has **no** `scp sftp-server rsync python3 perl gdb strace evtest ldd`.
 - The Smart Pro has the same chip and firmware family. Its panel is really 720x1280 on its side, so a framebuffer capture there may need turning.

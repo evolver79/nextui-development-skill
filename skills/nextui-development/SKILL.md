@@ -35,7 +35,8 @@ New pak: copy [assets/pak-template](assets/pak-template/) and change the names.
 ## Rules that prevent most mistakes
 
 - **Never put anything in `/mnt/SDCARD/.system`.** Every NextUI update replaces it. Paks go in `Tools/<platform>/` or `Emus/<platform>/`.
-- **BusyBox `sh`, not bash.** On TrimUI `/bin/bash` is BusyBox too, on h700 there is none. No arrays, `[[`, `shopt` or `&>`.
+- **BusyBox `sh`, not bash.** On TrimUI `/bin/bash` is BusyBox too, on h700 there is none. No arrays and no `shopt`. `[[` and
+  `&>` work in today's versions (TrimUI 1.0.6, Base OS 1.5.4), but `[` and `> file 2>&1` work everywhere.
 - **Only SDL2, libc and zlib can be expected on every device.** Link the rest statically, against glibc 2.31 or older.
 - **Printed A is SDL's B**, and X/Y are swapped too. Check a press on the device, not only on a computer.
 - **An SSH shell doesn't have NextUI's environment.** Start paks through NextUI ([how](references/device-access.md#start-a-pak)), or set

@@ -41,7 +41,8 @@ cd "$HOME"
 minarch.elf "$CORES_PATH/${EMU_EXE}_libretro.so" "$ROM" > "$LOGS_PATH/$EMU_TAG.txt" 2>&1
 ```
 
-NextUI's own examples end in `&> file`, which h700's shell doesn't understand: use `> file 2>&1`.
+NextUI's own examples end in `&> file`. That works on TrimUI and on h700's Base OS 1.5.4, but NextUI's `PAKS.md` warns that some Anbernic
+shells don't know it: `> file 2>&1` is safe.
 
 What minarch does with a core:
 
