@@ -63,7 +63,10 @@ ssh root@HOST "sh -s -- 'My Tool'" < scripts/start_pak.sh
 ```
 
 It does what the menu does: writes `'<path>/launch.sh'` to `/tmp/next` and ends `nextui.elf`, whose loop then starts the pak with the right environment.
-It refuses when something else is open.
+It refuses when something else is open. Settings for the pak's environment go after the name: `sh -s -- 'My Tool' MYTOOL_IDLE=15`.
+
+**Don't leave NextUI's menu open during a remote test.** It puts the device to sleep after a while, and only a press on the device wakes it. Closing a pak, a crash and
+an idle exit all end in the menu, so start the next pak in the same command, and finish with Developer open.
 
 To run a program straight from SSH, end nothing and set the environment first. The probe prints the values NextUI uses:
 

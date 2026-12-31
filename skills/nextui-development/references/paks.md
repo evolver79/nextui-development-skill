@@ -25,7 +25,8 @@ For a simple tool, this and [Working on a device](device-access.md) are all you 
 
 It needs Docker, and uses NextUI's own font (`.system/res/font1.ttf`, which has Chinese, Japanese and Korean too), so none is shipped.
 The same build ran on a Brick and an RG35XX H: list, held D-pad, saving, messages, downloads and crash reports. `MYTOOL_IDLE=15` (with your pak's name) tries the
-idle exit after 15 seconds.
+idle exit after 15 seconds, and `MYTOOL_URL` another address: [give them to start_pak.sh](device-access.md#start-a-pak). For JSON, put
+[cJSON](https://github.com/DaveGamble/cJSON)'s two files in `src/`. `platforms` in `pak.json` says tg5040 and h700: take out what you haven't tried.
 
 ## Your first emulator
 

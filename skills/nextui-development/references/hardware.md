@@ -6,9 +6,8 @@ Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
 
 - Ask SDL for the size and open one full-screen window. Use the accelerated renderer (OpenGL ES 2) with vsync.
 - About 60 Hz, but not exactly: 60.23 measured on the Brick, 62.95 for tg5050 in NextUI's source. Time animations by the clock, not by frames.
-- **On h700, vsync doesn't hold a program back.** With `SDL_RENDERER_PRESENTVSYNC`, an RG35XX H drew 85-135 frames a second, 0.1 to 33 ms apart, and
-  `FBIO_WAITFORVSYNC` returns at once. For anything that moves, wait by the clock yourself (`SDL_Delay` until the next 1/60 s), or it wastes power and
-  runs at the wrong speed if it counts frames. On the Brick vsync works.
+- **On h700, vsync is uneven.** With `SDL_RENDERER_PRESENTVSYNC`, frames on an RG35XX H came 0.1 to 33 ms apart: mostly 60 a second on average, but one test
+  program got 85-135. `FBIO_WAITFORVSYNC` returns at once. Move things by the clock, never by counting frames, and draw at most every 16 ms. On the Brick vsync works.
 - Draw only when something changes. A still page drawn 60 times a second is the most common reason a pak eats battery.
 - Video: upload YUV and let the GPU convert (`SDL_UpdateYUVTexture`). HD is BT.709; SDL picks BT.601 unless told.
 - **PowerVR (tg5040) may eat hundreds of MB** by recompiling shaders in the background. Seen in a 3D game engine (602 MB, and 69 MB with the fix below); a
@@ -124,8 +123,10 @@ that matters: BusyBox's doesn't check certificates at all. Certificates also fai
 For files, [the template's download.c](../assets/pak-template/src/download.c) runs the device's `curl` beside the program, so there's nothing to link:
 
 - Save to a `.part` file and rename it when all has arrived. A lost connection then never leaves half a file under the real name.
-- `--connect-timeout 15 --speed-limit 1 --speed-time 20`: without them, `curl` waits for as long as a dead connection stays open. `-f`: otherwise the server's
-  error page is saved as the file.
+- All of a file isn't the right file: a Wi-Fi login page answers with HTML and no error. If the pak keeps the old one for use without a connection, download to
+  another name, read it, and only then replace the old one.
+- `--connect-timeout 15 --speed-limit 1 --speed-time 20`: without them, `curl` waits for as long as a dead connection stays open.
+- The server's error page arrives like a file: check the status, or use `-f`. With `-f`, TrimUI's older `curl` leaves `-D`'s file empty, so the status is gone.
 - End it with the program, also when that crashes (`PR_SET_PDEATHSIG`).
 - An unfinished `.part` stays after a crash; the next download to the same name removes it.
 

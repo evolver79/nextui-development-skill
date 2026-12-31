@@ -4,6 +4,8 @@
 //                                      -n: say what would be sent and send nothing. -t: how long each is held (80 ms)
 //   a number between buttons waits that many ms:  press down 300 a
 // Build:  aarch64-linux-gnu-gcc -O2 -static -o press press.c
+//         without that compiler, in a pak's folder made with new_pak.sh, after ./package.sh, with press.c copied there:
+//         docker run --rm -v "$PWD:/w" -w /w NAME-build aarch64-linux-gnu-gcc -O2 -static -o press press.c   (NAME-build: see package.sh)
 // On screen it can't be told from a real press: look at the screen before and after (fbgrab.sh).
 #include <ctype.h>
 #include <fcntl.h>

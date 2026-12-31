@@ -186,7 +186,7 @@ int main(int argc, char **argv) {
         if (e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK && now - select < SHORT_PRESS && page == LIST && count()) save();
         break;
     }
-    if (held >= 0 && SDL_TICKS_PASSED(now, repeat)) { press(held); repeat = now + REPEAT_NEXT; last = now; }
+    if (held >= 0 && SDL_TICKS_PASSED(now, repeat)) { move(held == SDL_CONTROLLER_BUTTON_DPAD_UP ? -1 : 1, 0); repeat = now + REPEAT_NEXT; last = now; }   // held, it stops at the ends
     if (*message && SDL_TICKS_PASSED(now, message_end)) { *message = 0; dirty = 1; }
     if (REFRESH && SDL_TICKS_PASSED(now, tick)) { refresh(); tick = now + REFRESH; }
     if (loading) { follow(); last = now; }   // it doesn't leave in the middle of a download

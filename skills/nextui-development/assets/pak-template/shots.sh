@@ -2,6 +2,7 @@
 # Draws every page as a PNG in shots/, at the size of each device's screen (or the sizes given: ./shots.sh 1024x768). No device needed.
 # With NextUI's own font in build/font1.ttf the pictures are as on the device; without it, another font with lower lines is used. Get it with
 #   hssh.sh HOST 'cat /mnt/SDCARD/.system/res/font1.ttf' > build/font1.ttf
+# (h700: HANDHELD_PW=root in front)
 set -e
 cd "$(dirname "$0")"
 [ $# -gt 0 ] || set -- 1024x768 1280x720 640x480 720x480 720x720

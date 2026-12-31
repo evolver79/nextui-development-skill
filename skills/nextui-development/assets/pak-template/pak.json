@@ -10,6 +10,7 @@
     "v1.0.0": "First release."
   },
   "platforms": [
-    "tg5040"
+    "tg5040",
+    "h700"
   ]
 }
