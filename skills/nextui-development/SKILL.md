@@ -30,7 +30,7 @@ This is about developing paks. Not covered: themes, overlays, shaders, PortMaste
 | Write a tool or emulator pak, `pak.json`, release it, Pak Store | [paks.md](references/paks.md) |
 | Compile for the device | [building.md](references/building.md) |
 | SSH, find the device, copy files, start a pak, screenshot, press buttons, logs, turn off | [device-access.md](references/device-access.md) |
-| Screen, SDL, buttons, sound, LEDs, video decoder | [hardware.md](references/hardware.md) |
+| Screen, SDL, buttons, sound, LEDs, video decoder, battery values, HTTPS, Wi-Fi | [hardware.md](references/hardware.md) |
 | Something is broken | [troubleshooting.md](references/troubleshooting.md) |
 
 New tool: `scripts/new_pak.sh "Pak Name"` copies [assets/pak-template](assets/pak-template/): a scrolling list and a page in C with SDL2, sized for every screen, with crash reports,

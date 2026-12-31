@@ -18,7 +18,9 @@ Start with the log in `.userdata/<platform>/logs/`, and the free space on the ca
 | Not in the menu | Wrong platform folder; for a system: no games yet | `Tools/<platform>/`, `Roms/Name (TAG)/` |
 | Gone after an update | It was in `.system` | Put it in `Tools` or `Emus` |
 | Slow or warm on a still page | Draws all the time, or still at top speed | Draw on change; `governor.sh auto` |
-| Memory grows until it's killed (tg5040) | PowerVR recompiles shaders | [`powervr.ini`](hardware.md#screen-and-sdl) |
+| `curl`: `unable to get local issuer certificate` | TrimUI's `curl` doesn't find the certificates | [One line](hardware.md#secure-downloads) |
+| A program won't end with `killall` | SDL catches the signal | `killall -9`, or handle `SDL_QUIT` |
+| Memory grows until it's killed, with OpenGL (tg5040) | PowerVR recompiles shaders | [`powervr.ini`](hardware.md#screen-and-sdl) |
 | `Segmentation fault` and nothing else | A crash without a report | [Crash reports](building.md#crashes) |
 | Volume or brightness jumps when it starts | The program sets its own | `syncsettings.elf &` before it |
 | Volume keys dead after a test | `keymon.elf` was left stopped | `kill -CONT $(pidof keymon.elf)` |

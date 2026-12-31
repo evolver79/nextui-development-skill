@@ -68,7 +68,7 @@ The hooks matter: sync paks and others hang on them. NextUI's own play time does
 
 `sh "$SYSTEM_PATH/bin/governor.sh" auto|performance|powersave`
 
-A pak starts at `performance`: top speed, always, and warm. `auto` follows the load; on tg5040 it stops at 1800 MHz.
+A pak starts at `performance`: top speed, always, and warm. `auto` follows the load; on tg5040 it stops at 1800 MHz, on h700 it goes to the top (1512).
 Use `auto` for menus, tools and hardware video. NextUI sets its own again when the pak ends.
 
 ## Hooks
@@ -106,6 +106,8 @@ Executable `*.sh` files in `.userdata/<platform>/.hooks/<when>.d/`, `<when>` = `
 ## Programs a pak can use
 
 - `show2.elf --mode=simple --image=x.png --text="Loading"`: a picture with a message. `--mode=progress` has a bar; `--mode=daemon` takes `TEXT:...`, `PROGRESS:50` and `QUIT` through `/tmp/show2.fifo`.
+  End the other two with `killall -9 show2.elf`: a plain `killall` doesn't. (SDL turns that signal into an event, so any SDL program that never looks at its
+  events survives it.)
 - `syncsettings.elf &` before a program that resets volume or brightness: it puts NextUI's back after one second.
 - `minui-list`, `minui-presenter`, `minui-keyboard` (josegonzalez) are not part of NextUI: ship them in the pak.
 - Don't read `/dev/shm/SharedSettings`: its layout differs between platforms and changes with versions.

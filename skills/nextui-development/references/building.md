@@ -29,7 +29,7 @@ do. On x86_64 that needs QEMU and is slow. NextUI's own images are `ghcr.io/love
 | libstdc++, libgcc | `-static-libstdc++ -static-libgcc` |
 | Vendor libraries (video decoder, ALSA) | `dlopen`, and go on without when missing |
 
-With HTTPS linked statically, ship a CA bundle in the pak or find the device's own.
+With HTTPS linked statically, use [the device's certificates](hardware.md#secure-downloads).
 
 - Flags: `-O2 -march=armv8-a -mtune=cortex-a53`. Nothing newer than ARMv8.0.
 - Bullseye's SDL headers are 2.0.14: `SDL_RenderGeometry` and other later functions aren't there. Look them up with

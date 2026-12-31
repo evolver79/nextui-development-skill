@@ -11,7 +11,8 @@ Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
   runs at the wrong speed if it counts frames. On the Brick vsync works.
 - Draw only when something changes. A still page drawn 60 times a second is the most common reason a pak eats battery.
 - Video: upload YUV and let the GPU convert (`SDL_UpdateYUVTexture`). HD is BT.709; SDL picks BT.601 unless told.
-- **PowerVR (tg5040) may eat hundreds of MB** by recompiling shaders in the background. A file `powervr.ini` in the folder the program is
+- **PowerVR (tg5040) may eat hundreds of MB** by recompiling shaders in the background. Seen in a 3D game engine (602 MB, and 69 MB with the fix below); a
+  plain SDL program stayed at 14 MB. A file `powervr.ini` in the folder the program is
   started from, with `[default]` and `ShaderRecompileEnable=0`, stops it. Memory in use: `/sys/kernel/debug/pvr/driver_stats`.
 
 ### Backlight
@@ -72,7 +73,7 @@ echo 4 > effect_m                      # starts it. 0 off, 1 linear, 2 breathe, 
 - Brightness: `max_scale` (top), `max_scale_f1f2`, `max_scale_lr`, 0-100. Read them first and put them back.
 - `frame_hex` sets every LED by itself. The Brick has 14: 0-7 the bar from left, 8 F2, 9 F1, 10 L1, 11 L2, 12 R2, 13 R1 (the driver's own help says 23).
   The second write hangs unless `effect_enable` is set to 1 and back to 0 in between. Write from a thread of its own.
-- Put the user's colours back when the pak ends. NextUI's settings are in `.userdata/shared/ledsettings*.txt`. The LED'oh! pak may be running
+- Read the zone's values first and write them back when the pak ends: they read back as they were set (tried on `m`). NextUI's settings are in `.userdata/shared/ledsettings*.txt`. The LED'oh! pak may be running
   and writing too.
 - h700 has no `led_anim`.
 
@@ -104,6 +105,20 @@ top speed (1800 MHz with `auto` on tg5040).
 
 Open and read them again each time, every few seconds at most: the CPU can't rest while a program keeps asking. A Bluetooth pad may show up as a power
 supply too (`scope` says `Device`).
+
+## Secure downloads
+
+**On TrimUI, `curl` refuses every HTTPS site** (`unable to get local issuer certificate`): it looks for certificates in a folder that isn't indexed. The
+file with them is there, at the same path on tg5040 and h700, so this works on both:
+
+```sh
+export CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+```
+
+In a program, give libcurl that file as `CURLOPT_CAINFO`, or OpenSSL with `SSL_CTX_load_verify_locations`. Don't use `-k`, and don't use `wget` for anything
+that matters: BusyBox's doesn't check certificates at all. Certificates also fail when the device's clock is wrong: check `date`.
+
+Download on a thread of its own, to `x.part`, check the size, then rename. Show that it's working, and let B cancel.
 
 ## Wi-Fi state
 
