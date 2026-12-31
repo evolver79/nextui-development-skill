@@ -41,8 +41,14 @@ mount | grep mmcblk          # ro instead of rw
 dmesg | grep -i 'exfat\|fat-fs'
 ```
 
-Don't remount it writable: that makes it worse. Turn off, put the card in a computer, copy the saves, and repair it there (`fsck_exfat` on macOS,
-`chkdsk /f` on Windows, `fsck.exfat` on Linux). A power cut during a write is the usual cause.
+Don't remount it writable: that makes it worse. A power cut during a write is the usual cause. Turn off, put the card in a computer, and:
+
+1. **Copy `Saves` and `.userdata` first** (saves, save states, settings). Paks and games can be copied again. If files fail to read, copy the whole card to
+   an image before anything else: a repair can remove what it can't make sense of.
+2. Look without changing, with the card unmounted but not ejected. Make sure it's the card, never the computer's own disk (`diskutil list`, `lsblk`).
+   macOS: `sudo fsck_exfat -n /dev/rdiskNsM` (`fsck_msdos` for FAT32). Linux: `sudo fsck.exfat -n /dev/sdXN` (`fsck.vfat -n`).
+3. Repair with `-y` in place of `-n`, only when the user has agreed. On Windows, `chkdsk X: /f`.
+4. Look again. If there are still errors, or they return after some days, the card is worn out: format or replace it.
 
 **No SSH.** Asleep, the SSH pak is closed, a new address, or Wi-Fi is off.
 

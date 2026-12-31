@@ -19,7 +19,8 @@ scripts/hssh.sh HOST sh -s < scripts/probe_nextui.sh
 Where this skill says `ssh root@HOST`, use that, or plain `ssh` if the user has a key on the device.
 
 - These are the public defaults. If one is refused, the user has changed it: ask, don't guess, and don't write their password into a file or a log.
-- Ask for the address if it isn't in the project's notes: NextUI shows it in its Wi-Fi settings. The router may give a new one later.
+- The address: look in the project's notes, then run [find_handheld.sh](../scripts/find_handheld.sh), which lists the devices on the network in a few
+  seconds without trying passwords. NextUI also shows it in its Wi-Fi settings. The router may give a new one later.
 - `Host key verification failed`: another device had this address before, or the system was reinstalled. Make sure it's the right one, then
   `ssh-keygen -R HOST`.
 - Anyone on the same network can log in with these passwords. Fine at home; not on a public network.
@@ -33,18 +34,17 @@ If it isn't yours, leave it alone.
 
 ## Copy files
 
-TrimUI has no `scp` or `sftp`. Stream instead:
-
 ```sh
-tar -C "My Tool.pak" -cf - . | ssh root@HOST 'mkdir -p "/mnt/SDCARD/Tools/tg5040/My Tool.pak" && tar -xf - -C "/mnt/SDCARD/Tools/tg5040/My Tool.pak"'
+scripts/put_pak.sh HOST "My Tool.pak"               # all of it, to Tools/<platform>/
+scripts/put_pak.sh HOST "My Tool.pak" mytool        # one file, also while it runs
+scripts/put_pak.sh -e HOST TAG.pak                  # an emulator, to Emus/<platform>/
 ```
 
-One file, safely, also while it runs. Compare checksums before the `mv`:
+It asks NextUI for the platform, copies to a folder beside the old files, checks every file by md5, and only then moves them into place. A program
+that's running goes on with the old file until it's started again.
 
-```sh
-ssh root@HOST 'cat > "/mnt/SDCARD/Tools/tg5040/My Tool.pak/mytool.new"' < mytool
-ssh root@HOST 'cd "/mnt/SDCARD/Tools/tg5040/My Tool.pak" && md5sum mytool.new && chmod +x mytool.new && mv mytool.new mytool && sync'
-```
+By hand: TrimUI has no `scp` or `sftp`, so stream (`tar -cf - . | ssh root@HOST 'tar -xf - -C DIR'`), and replace a file with
+`cat > x.new`, `md5sum`, then `mv x.new x`.
 
 - Writing straight into a running program fails (`Text file busy`) or crashes it.
 - Wi-Fi gives 50-370 KB/s here. Big files go faster with the card in a computer.
@@ -101,6 +101,13 @@ ssh root@HOST /tmp/press down down 300 a         # numbers are waits in ms
 - One press of MENU in a game opens its menu; power can't be simulated usefully.
 - Don't press while a person is using the device.
 
+## State
+
+```sh
+for d in /sys/class/power_supply/*; do [ -f $d/capacity ] && cat $d/capacity $d/status; done     # the battery's name differs between devices
+df -k /mnt/SDCARD
+```
+
 ## Logs
 
 `/mnt/SDCARD/.userdata/<platform>/logs/<Name>.txt`; for games `<TAG>.txt`; the menu's is `nextui.txt`. Kernel messages: `dmesg`
@@ -118,11 +125,10 @@ Killed for memory: `dmesg | grep -i 'out of memory\|killed process'`. There is a
 
 ## Turn off
 
-With NextUI's menu on the screen:
-
 ```sh
-ssh root@HOST 'sync; rm -f /tmp/next; touch /tmp/poweroff; killall nextui.elf'
+scripts/hssh.sh HOST sh -s < scripts/power_off.sh
 ```
 
-NextUI's loop then stops its programs, unmounts the card and turns off. With a pak open, ask the user to close it: the loop goes on only when the
-pak ends. Never cut the power or pull the card while it's on. Turning off means someone has to turn it on again by hand: ask.
+It refuses while a pak or game is open. Otherwise it stops Syncthing, writes everything to the card, and has NextUI unmount it and turn off.
+Left awake after testing, the battery runs flat and the power goes in the middle of a write.
+Never cut the power or pull the card while it's on. Turning off means someone has to turn it on again by hand: ask.

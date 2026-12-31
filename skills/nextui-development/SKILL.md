@@ -27,7 +27,7 @@ monthly: when the device and this text disagree, the device is right.
 | How NextUI starts things, variables, folders, hooks, menu, sleep, CPU speed | [nextui.md](references/nextui.md) |
 | Write a tool or emulator pak, `pak.json`, release it, Pak Store | [paks.md](references/paks.md) |
 | Compile for the device | [building.md](references/building.md) |
-| SSH, copy files, start a pak, screenshot, press buttons, logs, turn off | [device-access.md](references/device-access.md) |
+| SSH, find the device, copy files, start a pak, screenshot, press buttons, logs, turn off | [device-access.md](references/device-access.md) |
 | Screen, SDL, buttons, sound, LEDs, video decoder | [hardware.md](references/hardware.md) |
 | Something is broken | [troubleshooting.md](references/troubleshooting.md) |
 

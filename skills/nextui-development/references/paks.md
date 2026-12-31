@@ -91,6 +91,8 @@ List only platforms it has run on.
   v1.10.0 is shown under v1.9.0 (`ui/pak_info.go`). After v1.9 comes v2.0.
 - The store reads the changelog on the device: write it for people who use the pak.
 - Order: change `version` and `changelog`, build, test on a device, commit, tag, push, release. The template's workflow stops if tag and version differ.
+- Check before: on `main`, nothing uncommitted, not behind GitHub, the tag doesn't exist, a version number in the code matches too. After: the file is
+  on the release (`gh release view vX.Y.Z --json assets`).
 - New paks: the [submission form](https://github.com/LoveRetro/nextui-pak-store/issues/new?template=new-pak-submission.yml) in a browser.
   An issue made with `gh` or the API misses the label that starts the check. Someone then reviews it by hand.
 - Later releases need no submission: the store finds them.
