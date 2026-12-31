@@ -5,6 +5,10 @@ Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
 ## Screen and SDL
 
 - Ask SDL for the size and open one full-screen window. Use the accelerated renderer (OpenGL ES 2) with vsync.
+- `SDL_RenderGeometry` is newer (2.0.18) than Debian bullseye's headers (2.0.14), but the devices have it: declare it yourself as a weak symbol. Glowing lines drawn as
+  thin textured ribbons are cheap: a Brick held 60 frames a second at 1024x768 with rings, 50 small glows and a few large see-through layers.
+- Making a text texture with a blurred glow during an animation came with hitches of 40-60 ms on a Brick. Make digits and fixed words at the start.
+- TrimUI's SDL has no `dummy` video driver, so a program can't be tried over SSH without the screen. Give it a mode that needs no video.
 - About 60 Hz, but not exactly: 60.23 measured on the Brick, 62.95 for tg5050 in NextUI's source. Time animations by the clock, not by frames.
 - **On h700, vsync is uneven.** With `SDL_RENDERER_PRESENTVSYNC`, frames on an RG35XX H came 0.1 to 33 ms apart: mostly 60 a second on average, but one test
   program got 85-135. `FBIO_WAITFORVSYNC` returns at once. Move things by the clock, never by counting frames, and draw at most every 16 ms. On the Brick vsync works.
@@ -75,9 +79,11 @@ cd /sys/class/led_anim
 echo 'FF6600 ' > effect_rgb_hex_m      # with a space at the end
 echo 1000 > effect_duration_m
 echo -1 > effect_cycles_m              # -1: for ever
-echo 4 > effect_m                      # starts it. 0 off, 1 linear, 2 breathe, 3 sniff, 4 still, 5-7 blink
+echo 4 > effect_m                      # starts it. 0 stops (see below), 1 linear, 2 breathe, 3 sniff, 4 still, 5-7 blink
 ```
 
+- **Effect 0 doesn't turn the light off: it freezes the last colour** (seen on a Brick, while every file read back as "off"). Go dark first: `000000 ` as the colour with
+  effect 4, wait half a second, then 0. Do the same before putting the old values back.
 - Brightness: `max_scale` (top), `max_scale_f1f2`, `max_scale_lr`, 0-100. Read them first and put them back.
 - `frame_hex` sets every LED by itself. The Brick has 14: 0-7 the bar from left, 8 F2, 9 F1, 10 L1, 11 L2, 12 R2, 13 R1 (the driver's own help says 23).
   The second write hangs unless `effect_enable` is set to 1 and back to 0 in between. Write from a thread of its own.
@@ -148,3 +154,22 @@ Download on a thread of its own, to `x.part`, check the size, then rename. Show 
 
 `/sys/class/net/wlan0/operstate` says up or down on both. `iw` is on tg5040 only. After sleep the network takes some seconds to return: wait and try
 again, and say so on the screen, before calling it an error.
+
+Networks nearby, measured on a Brick: `iw dev wlan0 scan` takes 1.5-1.8 s, and `iw dev wlan0 scan freq 2412` (one channel) 0.15-0.2 s, so one network can be
+followed several times a second. `last seen` gives each line's age: old ones are listed too. TrimUI's `iw` (4.3)
+writes the strength oddly, as `-52.-86 dBm`: read the whole number and stop there. While a program scanned over and over, the device's own connection
+nearly stopped, and SSH output came more than a minute late.
+
+## Bluetooth signal (tg5040)
+
+Measured on a Brick (NextUI 20261013, Bluetooth 4.1 chip, kernel 4.9) with a small static program on a raw HCI socket, beside `bluetoothd`. h700 isn't tried.
+
+- `hciconfig`, `hcitool`, `btmon` and `bluetoothctl` are there. `btmon -w file` records what the chip really says: use it to check your own parsing.
+- **Low energy adverts give a usable strength.** In one walk through a home, a gadget being approached went from -68 to -42 dBm, and those left behind fell from about -36 to
+  -70. Turn off the duplicate filter in the scan. Expect 1-4 reports a second from a gadget, with gaps of 1-4 s.
+- **Single readings jump by up to 30 dB**, also with everything still, and `btmon` shows the same. Take the median of the last seconds; never react to one reading.
+- **A connected gadget reads 0.** `Read RSSI` (`hcitool rssi`) gave 0 for a connected pad in all of 744 readings, while the Brick was carried around the home and the pad stayed behind.
+- **Low energy scan and classic inquiry share the radio.** With the scan listening 50 of every 60 ms, a 10 s inquiry took 35 s. Run one at a time.
+- **Wi-Fi seems to suffer too.** With that scan running, pings were lost and a 1 MB copy over SSH stalled. Stop scanning when you don't need it, and quit the pak before you deploy.
+- **No motion sensor or compass** on the Brick (nothing under `/sys/bus/iio`, no such input device), so a program can't know which way it's held or turned.
+- Many gadgets have no name and change their address: don't save one as the way to know a gadget again.
