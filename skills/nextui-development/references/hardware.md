@@ -44,7 +44,15 @@ Names in code don't match what's printed. The same press has a different name in
   TrimUI's `Xbox 360 Controller`, so its name doesn't tell the built-in buttons from a Bluetooth pad.
 - `keymon` reads the same events. MENU+volume and SELECT+volume are taken: see [NextUI](nextui.md#sleep-and-power).
 - Repeat for a held D-pad is up to the program: SDL sends one press.
-- Bluetooth pads appear as more devices while running. Handle `SDL_CONTROLLERDEVICEADDED`.
+- Bluetooth pads appear as more devices while running, and go away and come back when they're turned off and on. Handle `SDL_CONTROLLERDEVICEADDED` and
+  `SDL_CONTROLLERDEVICEREMOVED`.
+- **A and B can be swapped on a Bluetooth pad.** Tried with an 8BitDo SN30 Pro (Android mode, START+B) on a Brick: SDL calls its printed A `A`, but the Brick's printed
+  A `B`. X and Y the same way. So "SDL's `B` means OK" is right for the built-in buttons and wrong for this pad. NextUI's own menu has the same swap: B on the
+  pad opens. To follow the print, look at which controller the event came from (`cbutton.which`). SDL's joystick numbers differ too (L1 is 6, not 4): use GameController.
+- That pad sends about 65 reports a second with nobody touching it. SDL filters them out; a program reading `/dev/input` itself must compare values, or
+  it never looks idle.
+- If pairing in NextUI's settings seems to fail: this pad paired, lost the connection at once, and `bluetoothctl connect <address>` then worked. After that it
+  connects by itself when it's turned on.
 - Rumble on tg5040 is a GPIO (227), not SDL rumble.
 
 ## Sound
@@ -104,7 +112,7 @@ Reading the CPU speed over SSH raises it. To compare it with a pak's number, loa
 top speed (1800 MHz with `auto` on tg5040).
 
 Open and read them again each time, every few seconds at most: the CPU can't rest while a program keeps asking. A Bluetooth pad may show up as a power
-supply too (`scope` says `Device`).
+supply too: `hid-<address>-battery`, on a Brick with no `scope` file and a `capacity` that can't be read. Skip names starting with `hid-`.
 
 ## Secure downloads
 

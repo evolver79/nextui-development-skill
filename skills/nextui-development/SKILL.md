@@ -43,7 +43,7 @@ core and packs it. [Step by step](references/paks.md#your-first-tool).
 - **BusyBox `sh`, not bash.** On TrimUI `/bin/bash` is BusyBox too, on h700 there is none. No arrays and no `shopt`. `[[` and
   `&>` work in today's versions (TrimUI 1.0.6, Base OS 1.5.4), but `[` and `> file 2>&1` work everywhere.
 - **Only SDL2, libc and zlib can be expected on every device.** Link the rest statically, against glibc 2.31 or older.
-- **Printed A is SDL's B**, and X/Y are swapped too. Check a press on the device, not only on a computer.
+- **Printed A is SDL's B**, and X/Y are swapped too. A Bluetooth pad may be the other way round. Check a press on the device, not only on a computer.
 - **An SSH shell doesn't have NextUI's environment.** Start paks through NextUI ([how](references/device-access.md#start-a-pak)), or set
   the variables yourself.
 - **Replace a running program by renaming**, never by writing into it: copy as `x.new`, then `mv x.new x`.
