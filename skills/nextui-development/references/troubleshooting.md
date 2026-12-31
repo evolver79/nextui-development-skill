@@ -23,7 +23,7 @@ Start with the log in `.userdata/<platform>/logs/`, and the free space on the ca
 | Memory grows until it's killed, with OpenGL (tg5040) | PowerVR recompiles shaders | [`powervr.ini`](hardware.md#screen-and-sdl) |
 | `Segmentation fault` and nothing else | A crash without a report | [Crash reports](building.md#crashes) |
 | Volume or brightness jumps when it starts | The program sets its own | `syncsettings.elf &` before it |
-| Volume keys dead after a test | `keymon.elf` was left stopped | `kill -CONT $(pidof keymon.elf)` |
+| Volume keys dead after a test, or after a pak closed by itself | `keymon.elf` was left stopped, often by `minui-presenter` | `kill -CONT $(pidof keymon.elf)` |
 | Battery empty overnight | Standalone paks never sleep | [Idle handling](nextui.md#sleep-and-power) |
 
 ## An emulator

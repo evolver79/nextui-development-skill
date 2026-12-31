@@ -96,9 +96,19 @@ Executable `*.sh` files in `.userdata/<platform>/.hooks/<when>.d/`, `<when>` = `
 ## Sleep and power
 
 - The menu and `minarch.elf` handle the power button and sleep: screen off after `screentimeout`, deep sleep after `suspendTimeout`.
-  Wi-Fi and Bluetooth are stopped before and started after. No sleep while charging.
-- **A standalone program gets none of it.** While it's open the device stays awake until the battery is empty. The template leaves the pak after 10
+  Wi-Fi and Bluetooth are stopped before and started after. On the charger only the screen goes off (seen on an RG35XX H).
+- A tap on power turns the screen off at once, and deep sleep still waits for `suspendTimeout`. Waking is immediate, and a game goes on where it was, with sound.
+  The network has its address again after 6-7 seconds.
+- **`post-resume` hooks run at different times.** tg5040: at once, with Wi-Fi still down, while `ifconfig` may still show the old address. h700: after Wi-Fi is
+  started, but about a second before it has an address. A hook that needs the network must wait for it on both, in the background.
+- Holding power turns the device off from the menu and from a game. A game is saved first, and opens again at the next start (tried on a Brick).
+- **A standalone program gets none of it**, unless it has its own. A tap on power does nothing (tried with an SDL pak on a Brick), and while it's open the device stays awake until the battery is empty. The template leaves the pak after 10
   minutes without a button, and NextUI's menu then sleeps as usual. A pak that must stay open can turn off [the backlight](hardware.md#backlight).
+- **`minui-presenter` has its own power button, and what it does depends on the build in the pak** (tried with the Developer pak). The h700 one is built with
+  NextUI's code: a tap gives real sleep after `suspendTimeout`, and it wakes to the pak. The tg5040 one is built with MinUI's and goes wrong: a tap turns the
+  screen off without sleep, after two minutes it tries to turn the device off but only the pak closes, and `keymon.elf` is left stopped (dead volume
+  keys). Holding power closes the pak too, without turning off. `strings minui-presenter | grep /tmp/minui_exec` finds the MinUI build. With that one, run
+  `kill -CONT $(pidof keymon.elf)` after it in `launch.sh`.
 - A sleeping device can't be woken over the network.
 - `keymon.elf` always runs. It handles volume, MENU+volume (brightness), SELECT+volume (colour temperature) and the mute switch.
   So act on MENU and SELECT when they're **released**, and only if they were held for less than half a second, as the template does.

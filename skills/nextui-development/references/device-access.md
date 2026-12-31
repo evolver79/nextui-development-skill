@@ -25,7 +25,8 @@ Where this skill says `ssh root@HOST`, use that, or plain `ssh` if the user has 
   `ssh-keygen -R HOST`.
 - Anyone on the same network can log in with these passwords. Fine at home; not on a public network.
 - No answer usually means the device sleeps, SSH isn't on, or it has a new address. It can't be woken over the network: ask the user to press power.
-- josegonzalez's Developer pak keeps the device awake while it's open.
+- josegonzalez's Developer pak keeps the device awake while it's open. Don't tap power in it: on h700 the device sleeps, on
+  tg5040 the pak closes two minutes later, and the menu then goes to sleep ([why](nextui.md#sleep-and-power)).
 
 ## What's on the screen?
 

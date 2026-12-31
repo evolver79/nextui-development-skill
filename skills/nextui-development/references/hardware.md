@@ -38,6 +38,7 @@ Names in code don't match what's printed. The same press has a different name in
 - Use SDL's GameController: it's the same on both. The table was checked
   by sending every button on a Brick and an RG35XX H to a program using the device's SDL. NextUI's SDL on h700 (2.28.5) gives the same numbers as
   TrimUI's (2.30.8); an SDL built into your program may not. Below SDL, in evdev, the codes differ.
+- Volume on the Brick comes from the gamepad too: 115 up, 114 down. Power is a device of its own, `axp2202-pek`, code 116, on both.
 - On the Brick, L3 and R3 are the two function buttons on top (F1, F2). It has no sticks.
 - The gamepad is `TRIMUI Player1` (event3 on the Brick) or `ANBERNIC-keys` (event1). Look for the name: numbers change. SDL calls
   TrimUI's `Xbox 360 Controller`, so its name doesn't tell the built-in buttons from a Bluetooth pad.
