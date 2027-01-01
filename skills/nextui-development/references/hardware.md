@@ -92,6 +92,12 @@ Names in code don't match what's printed. The same press has a different name in
 - **h700:** the default device is the hardware itself. Good: periods of 64 frames ran clean on it, nothing special needed. Bad: no rate conversion. 48000,
   44100 and 32000 work; asked for 32728 it gives 32000 or an error, so check the rate you got. Resample, or open `plughw:audiocodec,0`.
 - Bluetooth is set up by NextUI in `$USERDATA_PATH/.asoundrc`: use the default device to follow it.
+- **Brick, capturing what plays:** the kernel has no `snd-aloop`, but the playback buffer can be read through `/dev/mem`, without touching the program that
+  plays. The DMA controller at `0x03002000` has 8 channels from `+0x100`, `0x40` apart; the one with destination (`+0x14`) `0x05096020` is the sound, and
+  its source (`+0x10`) is the exact position. Subtract `hw_ptr % buffer_size * 4` (from `/proc/asound/card0/pcm0p/sub0/status`) to get the start, on a
+  page boundary. Read ahead of the position: played sound is wiped. At the end of the buffer the source is outside it for a moment.
+- **Brick, silent speaker:** turn off the mixer's `HpSpeaker Switch` only. With `Headphone Switch` off too, `hw_ptr` stops, and so does any program
+  that waits for its sound to play. NextUI itself uses `DAC volume`, which doesn't change what's in the buffer.
 - The user's volume is NextUI's. Don't change the mixer; have a volume of your own inside the app if it needs one.
 
 ## LEDs (tg5040)
