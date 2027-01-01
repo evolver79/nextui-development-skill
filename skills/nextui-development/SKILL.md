@@ -29,7 +29,7 @@ This is about developing paks. Not covered: themes, overlays, shaders, PortMaste
 | How NextUI starts things, variables, folders, hooks, menu, sleep, CPU speed | [nextui.md](references/nextui.md) |
 | Write a tool or emulator pak, `pak.json`, release it, Pak Store | [paks.md](references/paks.md) |
 | Compile for the device | [building.md](references/building.md) |
-| SSH, find the device, copy files, start a pak, screenshot, press buttons, logs, turn off | [device-access.md](references/device-access.md) |
+| SSH, adb over USB, find the device, copy files, start a pak, screenshot, press buttons, logs, turn off | [device-access.md](references/device-access.md) |
 | Screen, SDL, buttons, sound, LEDs, video decoder, battery values, HTTPS, Wi-Fi, Bluetooth signal | [hardware.md](references/hardware.md) |
 | Something is broken | [troubleshooting.md](references/troubleshooting.md) |
 

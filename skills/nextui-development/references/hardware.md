@@ -21,7 +21,23 @@ Tried on a Brick (tg5040) and an RG35XX H (h700) unless it says otherwise.
 ### Backlight
 
 Off and on, keeping the program running: `ioctl` on `/dev/disp`, `0x102` to set and `0x103` to read, with
-`unsigned long p[4] = {0, value, 0, 0}`. Save the value first and put it back on every way out, also in a signal handler.
+`unsigned long p[4] = {0, value, 0, 0}`. The value is 0-255, and reading returns it as `ioctl`'s own result. Save it first and put it back on every
+way out, also in a signal handler. Tried on a Brick (NextUI 20261013) during a game:
+
+- At 0 the game keeps drawing, and `/dev/fb0` can still be read.
+- A signal handler doesn't help against `kill -9`. Write the old value to a file in `/tmp` before turning the light off, so the next start can put it back.
+- When a computer controls it, let silence turn the light on: a small program on the device that puts it back when the connection closes or nothing
+  has been heard for 3 seconds. That also covers a lost USB link, where no cleanup command gets through.
+- Only put it back if it still reads 0. Otherwise something else has changed it meanwhile.
+
+### Reading the screen many times a second
+
+Measured on a Brick, 1024x768:
+
+- `pread` from `/dev/fb0` takes 5-12 ms a picture, `mmap` and `memcpy` about 40: the mapping isn't cached.
+- Programs flip pages. Ask for `yoffset` (`FBIOGET_VSCREENINFO`) before each picture and read from there.
+- The A133 also encodes H.264 in hardware (`libvencoder`): about 5 ms a picture, 60 a second while a game runs. The framebuffer's format is
+  `VENC_PIXEL_ARGB` to the encoder; `VENC_PIXEL_BGRA` swaps red and blue.
 
 ## Buttons
 

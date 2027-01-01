@@ -28,6 +28,19 @@ Where this skill says `ssh root@HOST`, use that, or plain `ssh` if the user has 
 - josegonzalez's Developer pak keeps the device awake while it's open. Don't tap power in it: on h700 the device sleeps, on
   tg5040 the pak closes two minutes later, and the menu then goes to sleep ([why](nextui.md#sleep-and-power)).
 
+## USB (adb)
+
+Tried on a Brick from a Mac. A root shell with no pak, password or Wi-Fi: a data cable in the **bottom** USB-C port (the top one is host only),
+then `adb devices`. Have SSH as well if you can: adb can lose the link.
+
+- Its `adbd` is old: no `exec-out`, no `reverse`, no `shell -T`. `push` and `forward` work.
+- `adb shell` always acts as a terminal: lines end in `\r\n` and `ls` adds colour codes. Don't compare its output as it is: print a marker and look for that.
+- `push` doesn't make a file runnable: `chmod 755` it, and use `/tmp`, which is gone after a restart.
+- `adb forward` accepts a connection before anything listens on the device, then drops it. Let the program on the device send a byte first, and
+  try again until it comes. It gives about 6 MB/s.
+- A program that must outlive the cable has to ignore `SIGHUP`.
+- `adb reconnect` can make the device disappear from `adb devices` while USB still sees it. `adb kill-server` and `adb start-server` brought it back.
+
 ## What's on the screen?
 
 Always check this before the rest. `pidof nextui.elf` answers: the menu. Otherwise a pak or game is open, and `/tmp/next` names it.
