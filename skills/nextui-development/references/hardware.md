@@ -39,6 +39,10 @@ Measured on a Brick, 1024x768:
   then, and stays untouched for 16.6 ms. Seen in Game Boy and arcade (FBN) games, NextUI's menu and Tuner.
 - That `ioctl` blocks while a program waits for the display, and returns right at the flip. So it's also the way to wait for the next picture, but
   don't use it to check the time in between.
+- The hardware H.264 encoder can read the screen without a copy. `ioctl(fb0, _IOR('F', 0x21, struct { uint32_t fd, flags; }), &d)` gives a dma-buf
+  of the whole screen memory (64 MB, all pages). Give its fd to `VideoEncoderGetVeIommuAddr` after `VideoEncInit`, and use that address plus
+  `yoffset * line_length` as `pAddrPhyY`, with `AddOneInputBuffer` but no allocated input buffer. Capturing at 60 fps then took 3% of a core instead of 31%.
+- Stop a program that uses the encoder between two pictures: handle `SIGTERM`. Killed in the middle, it leaves `VE: release lost-lock` in `dmesg`.
 - Games flip 60 times a second even when nothing moves. NextUI's menu stops flipping when it's still.
 - The A133 also encodes H.264 in hardware (`libvencoder`): about 5 ms a picture, 60 a second while a game runs. The framebuffer's format is
   `VENC_PIXEL_ARGB` to the encoder; `VENC_PIXEL_BGRA` swaps red and blue.
