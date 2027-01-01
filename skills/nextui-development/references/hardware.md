@@ -129,6 +129,8 @@ The A133's decoder is used through Allwinner's CedarC libraries in the Brick's `
 | Charging | `status` in the same folder: `Charging`, `Discharging`, `Not charging`, `Full` or `Unknown`. `Full` means plugged in and done |
 | Card, free and total | `statvfs("/mnt/SDCARD")`: `f_bavail * f_frsize` and `f_blocks * f_frsize`. The same as `df` |
 | CPU speed now | `/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq`, in kHz. tg5050 has a second policy for its other cores |
+| Temperature (read on a Brick) | `/sys/class/thermal/thermal_zone*`: `type` is the name (`cpu_thermal_zone`, `gpu_thermal_zone`, `ddr_thermal_zone`), `temp` is in thousandths of a degree. 46-49 °C in a Game Boy game while also encoding video |
+| Battery temperature (read on a Brick) | `temp` in the battery's folder, in tenths of a degree |
 
 Reading the CPU speed over SSH raises it. To compare it with a pak's number, load the device: `timeout 9 sh -c 'while :; do :; done'`, and both show the
 top speed (1800 MHz with `auto` on tg5040).
