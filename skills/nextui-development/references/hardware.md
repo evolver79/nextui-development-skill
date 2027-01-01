@@ -35,7 +35,11 @@ way out, also in a signal handler. Tried on a Brick (NextUI 20261013) during a g
 Measured on a Brick, 1024x768:
 
 - `pread` from `/dev/fb0` takes 5-12 ms a picture, `mmap` and `memcpy` about 40: the mapping isn't cached.
-- Programs flip pages. Ask for `yoffset` (`FBIOGET_VSCREENINFO`) before each picture and read from there.
+- Programs flip pages. Ask for `yoffset` (`FBIOGET_VSCREENINFO`) before each picture and read from there. Read right at the flip: the page is finished
+  then, and stays untouched for 16.6 ms. Seen in Game Boy and arcade (FBN) games, NextUI's menu and Tuner.
+- That `ioctl` blocks while a program waits for the display, and returns right at the flip. So it's also the way to wait for the next picture, but
+  don't use it to check the time in between.
+- Games flip 60 times a second even when nothing moves. NextUI's menu stops flipping when it's still.
 - The A133 also encodes H.264 in hardware (`libvencoder`): about 5 ms a picture, 60 a second while a game runs. The framebuffer's format is
   `VENC_PIXEL_ARGB` to the encoder; `VENC_PIXEL_BGRA` swaps red and blue.
 
